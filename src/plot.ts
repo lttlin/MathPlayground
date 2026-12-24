@@ -2,7 +2,7 @@ import { add, mul, type Point } from './math.ts'
 import { fmt, locale } from './i18n.ts'
 
 export type Handle = { id: string; point: Point; color: string; label: string }
-export type Diagram = { svg: string; desc: string; handles: Handle[]; unit: number }
+export type Diagram = { svg: string; overlay?: string; desc: string; handles: Handle[]; unit: number }
 export interface Size {
   width: number
   height: number

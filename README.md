@@ -33,6 +33,18 @@ Use touch or a mouse to drag. Use **Tab** to reach a handle, then the arrow keys
 
 **Reset** restores the current diagram. **Practice** accepts signed decimal answers with a dot or comma. An empty or malformed answer can be edited before grading. Each numeric submission counts once. Close the dialog to explore further, then reopen it to resume. Choose **Try again** after the results to start over.
 
+## Export a classroom diagram
+
+Choose **PNG** beside the chain icon, check the preview, then select **Download PNG**. On narrow screens and in the expanded view, use the download arrow. Opening the preview pauses a moving experiment at its current frame. If you changed the zoom, the preview keeps your view. Select **Show the full diagram** to fit the entire figure without moving the experiment.
+
+The 2560 × 1440 image uses the active language, theme and grid setting. Try exporting the same experiment twice to compare these cases on a slide.
+
+- **Geometry** shows lengths, square areas and the area equation. Midway through a rearrangement it also records the progress and uncovered area.
+- **Linear algebra** shows the two columns, signed determinant and area. A singular matrix sends the square to a segment or, for the zero matrix, a point.
+- **Calculus** labels P and Q, their coordinates and the slopes. At the corner of |x| the two one-sided slopes appear separately. An undefined line is omitted.
+
+Once the app is loaded, export works offline. The browser draws a fresh diagram using local assets and saves the previewed image. The file contains no editing controls, page address, experiment code, practice answers or scores. No upload is involved. If your mobile browser opens the PNG instead of downloading it, use its image save action.
+
 ## Share an experiment
 
 Use the chain icon beside **Reset** to copy the current experiment code. In a second copy of the app, open **Experiment code**, paste it and choose **Open experiment** or press Enter. If clipboard access is blocked, the text stays selected for manual copying.
@@ -65,6 +77,7 @@ With Chrome already installed, use `PW_CHANNEL=chrome npm run test:e2e` on macOS
 - `npm run check` checks formatting, types, math, grading and translations. `npm run format` formats the code.
 - [Math functions](src/math.ts) are independent of the browser. [Drawing modules](src/labs/) use the same values as the controls. The unit tests check triangle separation at every puzzle step, all selectable matrices and both sides of the derivative limit.
 - Each language has its own [JSON file](src/locales/). Match the keys and placeholders in [English](src/locales/en.json). Keep translations as plain text. When adding a language, register its name, dictionary and detection rules in [i18n.ts](src/i18n.ts), then test a narrow layout and the practice flow.
+- [Export tests](tests/png.spec.ts) save real downloads to the ignored test output directory. They check image dimensions, colors, privacy, offline use, mobile layouts and error recovery. Run them alone with `npm run test:e2e -- tests/png.spec.ts`.
 - Browser tests use Chromium, including simulated touch input. Physical devices and other engines need separate checks.
 
 The first release uses integer legs from 1 to 8 and matrix entries from −2 to 2 in steps of 0.5. Calculus covers x², x³/3 and |x| with x and h in [−1.5, 1.5]. Displayed approximations use up to three decimal places.

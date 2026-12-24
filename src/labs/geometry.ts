@@ -53,15 +53,13 @@ export function geometry(size: Size, a: number, b: number, rearranging: boolean,
 
   let svg = ''
   if (rearranging) {
-    svg += polygon(
-      [
-        [0, 0],
-        [n, 0],
-        [n, n],
-        [0, n],
-      ].map((p) => px(p as Point)),
-      'frame',
-    )
+    const frame = [
+      [0, 0],
+      [n, 0],
+      [n, n],
+      [0, n],
+    ].map((p) => px(p as Point))
+    svg += polygon(frame, 'frame')
     if (progress === 0) svg += square([a, 0], [b, a], [-a, b], 2)
     if (progress === 1) {
       svg += square([0, 0], [a, 0], [0, a], 0)
@@ -70,16 +68,7 @@ export function geometry(size: Size, a: number, b: number, rearranging: boolean,
     puzzle(a, b, progress).forEach((points, i) => {
       svg += polygon(points.map(px), 'piece piece' + i)
     })
-    svg += polygon(
-      [
-        [0, 0],
-        [n, 0],
-        [n, n],
-        [0, n],
-      ].map((p) => px(p as Point)),
-      'scrub',
-    )
-    return { svg, unit, desc: t('slide') + ' ' + desc, handles: [] }
+    return { svg, overlay: polygon(frame, 'scrub'), unit, desc: t('slide') + ' ' + desc, handles: [] }
   }
   squares(a, b).forEach(([o, u, v], i) => {
     svg += square(o, u, v, i)

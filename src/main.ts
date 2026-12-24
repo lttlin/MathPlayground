@@ -3,9 +3,9 @@ import './style.css'
 import { detect, fmt, languages, locale, setLocale, t, type Key } from './i18n.ts'
 import { icon } from './icons.ts'
 import { type Curve, snap, triangle, type Lab } from './math.ts'
-import { geometry } from './labs/geometry.ts'
-import { algebra, presets } from './labs/algebra.ts'
-import { calculus } from './labs/calculus.ts'
+import { presets } from './labs/algebra.ts'
+import { diagram } from './diagram.ts'
+import { pngPanel, previewPng, releasePreview } from './png.ts'
 import {
   controls,
   curvePicker,
@@ -36,7 +36,7 @@ let drawnWidth = 0,
   drawnHeight = 0
 let expanded = false
 let anim = 0
-let modal: 'proof' | 'practice' | 'share' = 'proof'
+let modal: 'proof' | 'practice' | 'share' | 'export' = 'proof'
 let drag: { pointer: number; id: string; x: number; y: number; unit: number; start: typeof s } | null = null
 
 function saved(key: string) {
@@ -60,10 +60,11 @@ setLocale(currentLanguage())
 function refreshLanguage() {
   const next = currentLanguage()
   if (next === locale) return
+  const fit = dialog.open && modal === 'export' && $<HTMLInputElement>('#png-fit')?.checked
   const code = dialog.open && modal === 'share' ? $<HTMLInputElement>('#experiment').value : null
   setLocale(next)
   render()
-  if (dialog.open) openDialog()
+  if (dialog.open) openDialog(fit)
   if (code !== null) $<HTMLInputElement>('#experiment').value = code
 }
 window.addEventListener('languagechange', refreshLanguage)
@@ -95,11 +96,12 @@ function render() {
   const first: Key = lab === 'geometry' ? 'lengths' : lab === 'algebra' ? 'matrix' : 'points'
   const second: Key = lab === 'geometry' ? 'equation' : lab === 'algebra' ? 'det' : 'slopes'
   const puzzle = lab === 'geometry' && s.rearranging
+  const exportButton = `<button class="action png-button" data-act="export" aria-label="${t('exportPng')}" title="${t('exportPng')}">${icon('download', 18)}<span>PNG</span></button>`
   app.innerHTML =
     header() +
     `<main class="wrap">
     <div class="lead"><div><h1>${title}</h1><p>${t(puzzle ? 'slide' : `${lab}Intro`)}</p></div>
-      <div class="buttons">${tool('share', 'link', t('share'))}<button class="action" data-act="reset">${icon('reset', 18)}${t('reset')}</button>
+      <div class="buttons">${expanded ? '' : exportButton}${tool('share', 'link', t('share'))}<button class="action" data-act="reset">${icon('reset', 18)}${t('reset')}</button>
       <button class="action primary" data-act="practice">${icon('practice', 18)}${t('practice')}</button></div>
     </div>
     <div class="workspace">
@@ -109,6 +111,7 @@ function render() {
         ${tool('expand', expanded ? 'shrink' : 'expand', t(expanded ? 'shrink' : 'expand'))}
         ${puzzle ? `<div class="timeline"><button class="icon" data-act="play"></button><span>c²</span>${slider('progress', t('progress'), 'c')}<span>a² + b²</span></div>` : ''}
         <div class="zoom">${tool('out', 'minus', t('zoomOut'))}<button data-act="fit" aria-label="${t('fit')}" title="${t('fit')}"></button>${tool('in', 'plus', t('zoomIn'))}</div>
+        ${expanded ? tool('export', 'download', t('exportPng')) : ''}
         ${tool('grid', 'grid', t('grid'))}
       </section>
       <aside>
@@ -138,18 +141,13 @@ function draw() {
   s.panX = Math.max(-maxX, Math.min(s.panX, maxX))
   s.panY = Math.max(-maxY, Math.min(s.panY, maxY))
   const view = { ...size, panX: s.panX, panY: s.panY }
-  const data =
-    lab === 'geometry'
-      ? geometry(view, s.a, s.b, s.rearranging, s.progress)
-      : lab === 'algebra'
-        ? algebra(view, s.matrix)
-        : calculus(view, s.x, s.h, s.curve)
+  const data = diagram(lab, s, view)
   unit = data.unit
   plot.classList.toggle('pannable', s.zoom > 1)
   stage.classList.toggle('dotted', lab === 'geometry' && s.grid)
   const drawing = $('#drawing')
   drawing.setAttribute('aria-label', data.desc)
-  drawing.innerHTML = data.svg
+  drawing.innerHTML = data.svg + (data.overlay ?? '')
   for (const { id, point, color, label } of data.handles) {
     let handle = $<HTMLButtonElement>('#handle-' + id)
     if (!handle) {
@@ -278,17 +276,32 @@ async function useCode(copy: boolean) {
   }
 }
 
-function openDialog() {
+dialog.addEventListener('close', () => {
+  if (!dialog.open && modal === 'export') {
+    releasePreview()
+    dialog.replaceChildren()
+  }
+})
+
+function openDialog(fit = false) {
+  releasePreview()
   dialog.setAttribute('aria-labelledby', 'dialog-title')
   dialog.innerHTML =
     tool('close', 'close', t('close')) +
-    (modal === 'share'
-      ? sharePanel()
-      : modal === 'practice'
-        ? practice(lab, quizzes[lab])
-        : proof(lab, s.curve))
+    (modal === 'export'
+      ? pngPanel(s.zoom !== 1)
+      : modal === 'share'
+        ? sharePanel()
+        : modal === 'practice'
+          ? practice(lab, quizzes[lab])
+          : proof(lab, s.curve))
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
+  if (modal === 'export') {
+    if (fit && s.zoom !== 1) $<HTMLInputElement>('#png-fit').checked = true
+    previewPng(dialog, lab, s, root.dataset.theme === 'dark', { width: drawnWidth, height: drawnHeight })
+    return
+  }
   if (modal === 'share') {
     const code = $<HTMLInputElement>('#experiment')
     code.value = experimentCode(lab, s)
@@ -424,6 +437,7 @@ document.addEventListener('click', (e) => {
     case 'copy':
       void useCode(act === 'copy')
       return
+    case 'export':
     case 'share':
     case 'proof':
     case 'practice':
@@ -499,7 +513,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   const target = e.target as HTMLElement
-  if (expanded && e.key === 'Tab') {
+  if (expanded && !dialog.open && e.key === 'Tab') {
     const buttons = $('#stage').querySelectorAll<HTMLElement>('button:enabled,input')
     const end = buttons.length - 1
     if (target === buttons[e.shiftKey ? 0 : end]) {

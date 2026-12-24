@@ -29,12 +29,21 @@ export function calculus(size: Size, x: number, h: number, curve: Curve = 'squar
     svg += line(through(secant, -L), through(secant, L), 'secant')
     const joint: Point = [Q[0], P[1]]
     svg += line(P, joint, 'rise') + line(joint, Q, 'rise')
-    if (Math.abs(h * unit) > 48 && Math.abs(Q[1] - P[1]) > 20)
-      svg += label([(P[0] + Q[0]) / 2, P[1] + (Q[1] < P[1] ? 15 : -15)], 'h', 'variable halo', 18)
+    if (Math.abs(h * unit) > 48 && Math.abs(Q[1] - P[1]) > 20) {
+      // Keep the increment clear of the x-axis tick labels, especially the origin.
+      const tickY = toPx([0, 0])[1] + 16
+      const y = P[1] + (Q[1] < P[1] ? 15 : -15)
+      svg += label([(P[0] + Q[0]) / 2, Math.abs(y - tickY) < 18 ? tickY + 21 : y], 'h', 'variable halo', 18)
+    }
   }
   const sign = h < 0 ? -1 : 1
-  svg += label(add(P, [h === 0 ? -32 : -20 * sign, -16]), h === 0 ? 'P = Q' : 'P', 'variable a halo', 18)
-  if (h !== 0) svg += label(add(Q, [20 * sign, -16]), 'Q', 'variable b halo', 18)
+  const atCorner = curve === 'absolute' && x === 0
+  // At the corner, the usual diagonal offsets sit directly on the two branches.
+  const dx = atCorner ? 26 : 20
+  const dy = atCorner ? -7 : -16
+  const offset: Point = h === 0 ? (atCorner ? [0, -42] : [-32, -16]) : [-dx * sign, dy]
+  svg += label(add(P, offset), h === 0 ? 'P = Q' : 'P', 'variable a halo', 18)
+  if (h !== 0) svg += label(add(Q, [dx * sign, dy]), 'Q', 'variable b halo', 18)
   return {
     svg,
     unit,

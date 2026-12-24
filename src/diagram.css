@@ -1,0 +1,187 @@
+/* Shared by the interactive diagrams and standalone classroom images. Keep this file resource-free. */
+:root {
+  --page: #f6f8fc;
+  --paper: #fff;
+  --ink: #182238;
+  --muted: #5d6b81;
+  --border: #dde4ef;
+  --soft: #f2f5fa;
+  --accent: #345bef;
+  --wash: #ebf1ff;
+  --info: #edf3ff;
+  --infoEdge: #d8e5fc;
+  --dot: #d6dfed;
+  --axis: #8593ab;
+  --grid: #e0e6f0;
+  --triangle: #fff;
+  --edge: #263651;
+  --plot: #fdfeff;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #111625;
+  --paper: #1c2437;
+  --ink: #f3f6ff;
+  --muted: #b0bed7;
+  --border: #323e56;
+  --soft: #27334a;
+  --accent: #97b2ff;
+  --wash: #2a3b61;
+  --info: #1f2e4a;
+  --infoEdge: #324463;
+  --dot: #36455c;
+  --axis: #92a4c3;
+  --grid: #35415a;
+  --triangle: #25334a;
+  --edge: #eef1fd;
+  --plot: #182034;
+}
+.math,
+.variable {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: bold;
+}
+.a {
+  --tone: #f8784a;
+  --text: #c54319;
+  --tile: #ffb092;
+  --outline: #f57546;
+  --label: #913010;
+}
+.b {
+  --tone: #10b790;
+  --text: #007c60;
+  --tile: #81e1bf;
+  --outline: #0bb488;
+  --label: #005f49;
+}
+.c {
+  --tone: #507ffd;
+  --text: #345bef;
+  --tile: #97baff;
+  --outline: #477eff;
+  --label: #143fac;
+}
+[data-theme='dark'] .a {
+  --text: #ff9b76;
+}
+[data-theme='dark'] .b {
+  --text: #4ad9b8;
+}
+[data-theme='dark'] .c {
+  --text: #86adff;
+}
+#drawing {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#drawing text {
+  fill: var(--text, var(--ink));
+  font-weight: 700;
+}
+.tile {
+  fill: var(--tile);
+}
+.tileLine {
+  stroke: white;
+  stroke-width: 1.35;
+  opacity: 0.66;
+}
+.tileEdge {
+  stroke: var(--outline);
+  stroke-width: 2.2;
+}
+#drawing .areaLabel {
+  fill: var(--label);
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: var(--tile);
+  stroke-width: 6px;
+}
+.triangle {
+  stroke: var(--edge);
+  stroke-width: 2.6;
+  fill: var(--triangle);
+}
+.angle {
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+.piece {
+  fill: var(--soft);
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+.piece1,
+.piece3 {
+  fill: var(--info);
+}
+.frame {
+  stroke: var(--edge);
+  stroke-width: 2;
+}
+.gridline {
+  stroke: var(--grid);
+}
+.mapped {
+  stroke: #648afc;
+  stroke-width: 1.3;
+  opacity: 0.63;
+}
+.collapsed {
+  stroke: #648afc;
+  stroke-width: 4;
+}
+.axis {
+  stroke: var(--axis);
+  stroke-width: 1.5;
+}
+.axisTip {
+  fill: var(--axis);
+}
+#drawing .axisText {
+  fill: var(--muted);
+  font-weight: 500;
+}
+.parallelogram {
+  stroke: #5581ff;
+  fill: #628cff55;
+  stroke-width: 2.5;
+}
+.original {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+}
+.vector {
+  stroke: var(--tone);
+  stroke-width: 3.5;
+}
+.head {
+  fill: var(--tone);
+}
+.halo {
+  stroke: var(--plot);
+  stroke-width: 5;
+  paint-order: stroke;
+}
+.curve {
+  stroke: #507afd;
+  stroke-width: 3.5;
+}
+.secant {
+  stroke: #0aa482;
+  stroke-width: 2.7;
+}
+.tangent {
+  stroke: #f47b4d;
+  stroke-width: 3;
+  stroke-dasharray: 9 7;
+}
+.rise {
+  stroke: var(--muted);
+  stroke-dasharray: 4;
+  stroke-width: 1.4;
+}
