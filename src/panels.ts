@@ -1,6 +1,6 @@
 import { icon, type Icon } from './icons.ts'
 import { t, fmt, type Key } from './i18n.ts'
-import { derivative, det, triangle, type Lab, type Matrix } from './math.ts'
+import { curves, type Curve, derivative, det, triangle, type Lab, type Matrix } from './math.ts'
 import { presets } from './labs/algebra.ts'
 
 export function initial() {
@@ -10,6 +10,7 @@ export function initial() {
     rearranging: false,
     progress: 0,
     matrix: [1.5, 0.5, 0.5, 1.5] as Matrix,
+    curve: 'square' as Curve,
     x: 0.5,
     h: 1,
     grid: true,
@@ -41,7 +42,7 @@ export function toolbar(lab: Lab, s: State) {
       )
       .join('')}</div>`
   const names: Key[] = lab === 'algebra' ? ['original', 'image'] : ['secant', 'tangent']
-  return `<div class="legend">${lab === 'calculus' ? '<span>y = x²</span>' : ''}${names
+  return `<div class="legend">${lab === 'calculus' ? `<span>y = ${curves[s.curve]}</span>` : ''}${names
     .map((name) => `<span><i class="${name}"></i>${t(name)}</span>`)
     .join('')}</div>`
 }
@@ -105,19 +106,42 @@ export function reading(lab: Lab, s: State) {
       <div class="row metric">${t('area')} <strong>${fmt(Math.abs(d))}</strong></div>
       <div class="sign">${t(d > 0 ? 'positive' : d < 0 ? 'negative' : 'zero')}</div>`
   }
-  const { secant, tangent } = derivative(s.x, s.h)
-  return `<div class="row metric"><span>${t('secant')} ${secant === null ? '' : '<small>2x + h</small>'}</span><strong class="b">${secant === null ? t('undefined') : fmt(secant)}</strong></div>
-    <div class="row metric"><span>${t('tangent')} <small>2x</small></span><strong class="a">${fmt(tangent)}</strong></div>`
+  const { secant, tangent } = derivative(s.x, s.h, s.curve)
+  const formulas = {
+    square: ['2x + h', '2x'],
+    cubic: ['x² + xh + h²/3', 'x²'],
+    absolute: ['Δy / h', 'x / |x|'],
+  }[s.curve]
+  const slope = (key: Key, formula: string, value: number | null, color: string) =>
+    `<div class="row metric"><span>${t(key)} ${value === null ? '' : `<small>${formula}</small>`}</span><strong class="${color}">${value === null ? t('undefined') : fmt(value)}</strong></div>`
+  return slope('secant', formulas[0], secant, 'b') + slope('tangent', formulas[1], tangent, 'a')
 }
+
+export function curvePicker(s: State) {
+  return `<select id="curve" aria-label="${t('curve')}">${Object.entries(curves)
+    .map(([key, f]) => `<option value="${key}" ${key === s.curve ? 'selected' : ''}>y = ${f}</option>`)
+    .join('')}</select>`
+}
+
+export function insight(lab: Lab, s: State): Key {
+  if (lab !== 'calculus') return `${lab}Why`
+  if (s.curve === 'absolute') return s.x === 0 ? 'corner' : 'absoluteWhy'
+  if (s.curve === 'cubic') return s.h === 0 ? 'cubicLimit' : 'cubicWhy'
+  return s.h === 0 ? 'atLimit' : 'calculusWhy'
+}
+
 const proofs = {
+  cubic: ['[(x + h)³ − x³] / (3h) = x² + xh + h²/3', 'f′(x) = x²'],
+  absolute: ['x = 0, Δy / h = |h| / h', 'f′₋(0) = −1 ≠ 1 = f′₊(0)'],
   geometry: ['(a + b)² − 4 × ab/2 = c²', 'a² + b² = c²'],
   algebra: ['A(x, y) = (ax + by, cx + dy)', 'det A = ad − bc'],
   calculus: ['[(x + h)² − x²] / h = (2xh + h²) / h', 'f′(x) = lim<sub>h → 0</sub> (2x + h) = 2x'],
 }
-export function proof(lab: Lab) {
+export function proof(lab: Lab, curve: Curve = 'square') {
+  const topic = lab === 'calculus' && curve !== 'square' ? curve : lab
   return `<h2 id="dialog-title">${t('why')}</h2><h3>${t((lab + 'Title') as Key)}</h3>
     <p>${t((lab + 'Proof1') as Key)}</p>
-    <div class="expression">${proofs[lab][0]}</div>
-    <p>${t((lab + 'Proof2') as Key)}</p>
-    <div class="expression">${proofs[lab][1]}</div>`
+    <div class="expression">${proofs[topic][0]}</div>
+    <p>${t((topic + 'Proof2') as Key)}</p>
+    <div class="expression">${proofs[topic][1]}</div>`
 }

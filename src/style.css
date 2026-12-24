@@ -723,6 +723,16 @@ input[type='range']::-moz-range-thumb {
 .metric strong {
   font-size: 18px;
 }
+#curve {
+  margin-left: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--plot);
+  font:
+    600 15px Georgia,
+    serif;
+}
 #limit {
   margin-top: 18px;
 }
@@ -821,7 +831,7 @@ input[type='range']::-moz-range-thumb {
   stroke-width: 5;
   paint-order: stroke;
 }
-.parabola {
+.curve {
   stroke: #507afd;
   stroke-width: 3.5;
 }

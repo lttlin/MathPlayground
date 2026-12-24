@@ -188,3 +188,33 @@ test('a missing or blank string falls back to English before interpolation', () 
     setLocale('en')
   }
 })
+
+test('cubic and absolute-value slopes agree with difference quotients, including all crossings', () => {
+  for (const curve of ['absolute', 'cubic'] as const) {
+    for (let i = -15; i <= 15; i++) {
+      for (let j = -150; j <= 150; j++) {
+        const x = i / 10,
+          h = j / 100
+        const { p, q, tangent, secant } = derivative(x, h, curve)
+        if (h) near(secant!, (q[1] - p[1]) / h)
+        else assert.equal(secant, null)
+        if (curve === 'absolute' && x === 0) assert.equal(tangent, null)
+        else near(tangent!, curve === 'absolute' ? Math.sign(x) : x * x)
+        if (Math.abs(j) <= 1 || Math.abs(j) === 150) {
+          const diagram = calculus(small, x, h, curve)
+          assert.doesNotMatch(diagram.svg, /NaN|Infinity|undefined/)
+          assert.equal(diagram.svg.includes('class="tangent"'), tangent !== null)
+          assert.equal(diagram.svg.includes('class="secant"'), h !== 0)
+          for (const {
+            point: [px, py],
+          } of diagram.handles) {
+            assert.ok(px >= 20 && px <= small.width - 20 && py >= 24 && py <= small.height - 24)
+          }
+        }
+      }
+    }
+  }
+  assert.equal(derivative(0, -0.01, 'absolute').secant, -1)
+  assert.equal(derivative(0, 0.01, 'absolute').secant, 1)
+  assert.equal(derivative(0, 0, 'cubic').tangent, 0)
+})

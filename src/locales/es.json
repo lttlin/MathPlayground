@@ -72,8 +72,8 @@
   "algebraProof1": "Escribe u = (a, c) y v = (b, d). Cada punto (x, y) se transforma en xu + yv. El punto (1, 1) llega al vértice opuesto del paralelogramo, u + v.",
   "algebraProof2": "Gira u 90° en sentido antihorario para obtener (−c, a). Su producto escalar con v es la base por la altura con signo. El valor absoluto da el área. Si las columnas son paralelas o una es nula, el área es cero.",
   "calculusTitle": "De la secante a la tangente",
-  "calculusIntro": "Arrastra P por la curva y acerca Q a P para ver cómo convergen las pendientes.",
-  "calculusDesc": "En y = x², P = {p} y Q = {q}. La pendiente de la tangente es {slope}.",
+  "calculusIntro": "Mueve P por la curva. Acerca Q desde ambos lados y compara las pendientes.",
+  "calculusDesc": "En y = {curve}, P = {p} y Q = {q}. La pendiente de la tangente es {slope}.",
   "points": "Puntos de la curva",
   "base": "Posición x",
   "offset": "Incremento h",
@@ -104,5 +104,16 @@
   "calculusQ2": "¿Cuál es la pendiente de la tangente a y = x² en x = −1,5?",
   "calculusA2": "El límite de la pendiente es 2x. Al sustituir −1,5 se obtiene −3, así que la curva desciende.",
   "calculusQ3": "En f(x) = x², parte de x = 1 y desplázate 0,25 hacia la izquierda. ¿Cuál es la pendiente de la secante?",
-  "calculusA3": "Al ir a la izquierda, h = −0,25. La pendiente es 2 × 1 − 0,25 = 1,75."
+  "calculusA3": "Al ir a la izquierda, h = −0,25. La pendiente es 2 × 1 − 0,25 = 1,75.",
+  "curve": "Función",
+  "cubicWhy": "Cuando h tiende a cero, xh y h²/3 también tienden a cero. Prueba x = 0 para ver una tangente horizontal.",
+  "cubicLimit": "Si h = 0, la secante no está definida. El límite de su pendiente es x².",
+  "absoluteWhy": "Hay una recta a cada lado del origen. Fija x = 0 y compara Q a la izquierda y a la derecha.",
+  "corner": "En x = 0 la pendiente por la izquierda es −1 y por la derecha es 1. No hay una única pendiente tangente.",
+  "cubicProof2": "Desarrolla el cubo y divide entre 3h para h ≠ 0. Al acercarse h a cero, los dos últimos términos se anulan y queda x².",
+  "absoluteProof2": "La pendiente es constante a cada lado del origen. En el origen, los límites laterales difieren y la derivada no existe.",
+  "calculusQ4": "¿Qué pendiente tiene la tangente a y = x³/3 en x = −1,5?",
+  "calculusA4": "La derivada es x², así que (−1,5)² = 2,25.",
+  "calculusQ5": "Para y = |x| con x = 0 y h = −0,1, ¿cuál es la pendiente de la secante?",
+  "calculusA5": "El cociente |h| / h vale −1 por la izquierda y 1 por la derecha."
 }

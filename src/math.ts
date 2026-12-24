@@ -64,12 +64,36 @@ export function transform([a, b, c, d]: Matrix, [x, y]: Point): Point {
 }
 export const det = ([a, b, c, d]: Matrix) => a * d - b * c
 
-export function derivative(x: number, h: number) {
+export const curves = { square: 'x²', cubic: 'x³/3', absolute: '|x|' } as const
+export type Curve = keyof typeof curves
+type Slopes = { p: Point; q: Point; secant: number | null; tangent: number | null }
+
+export function derivative(x: number, h: number): Slopes & { tangent: number }
+export function derivative(x: number, h: number, curve: Curve): Slopes
+export function derivative(x: number, h: number, curve: Curve = 'square'): Slopes {
   const q = x + h
+  // Simplified difference quotients avoid subtracting nearly equal values.
+  // At h = 0 there is no secant, even when its limiting slope exists.
+  if (curve === 'cubic') {
+    return {
+      p: [x, x ** 3 / 3],
+      q: [q, q ** 3 / 3],
+      secant: h === 0 ? null : x * x + x * h + (h * h) / 3,
+      tangent: x * x,
+    }
+  }
+  if (curve === 'absolute') {
+    const sameSide = x * q >= 0
+    return {
+      p: [x, Math.abs(x)],
+      q: [q, Math.abs(q)],
+      secant: h === 0 ? null : sameSide ? Math.sign(x || q) : (Math.abs(q) - Math.abs(x)) / h,
+      tangent: x === 0 ? null : Math.sign(x),
+    }
+  }
   return {
-    p: [x, x * x] as Point,
-    q: [q, q * q] as Point,
-    // Cancel h symbolically for h != 0 to avoid subtractive cancellation.
+    p: [x, x * x],
+    q: [q, q * q],
     secant: h === 0 ? null : 2 * x + h,
     tangent: 2 * x,
   }
@@ -78,7 +102,13 @@ export function derivative(x: number, h: number) {
 export const answers = {
   geometry: [triangle(6, 8).c, triangle(3, 7).c2, Math.sqrt(13 ** 2 - 5 ** 2)],
   algebra: [Math.abs(det([2, 1, 0, 3])), det([0, 1, 1, 0]), det([1, 2, -1, -2])],
-  calculus: [derivative(2, 0.5).secant!, derivative(-1.5, 0).tangent, derivative(1, -0.25).secant!],
+  calculus: [
+    derivative(2, 0.5).secant!,
+    derivative(-1.5, 0).tangent,
+    derivative(1, -0.25).secant!,
+    derivative(-1.5, 0, 'cubic').tangent!,
+    derivative(0, -0.1, 'absolute').secant!,
+  ],
 }
 
 export function grade(lab: Lab, index: number, input: string) {

@@ -135,6 +135,31 @@ test('secant drag, left-hand limit and undefined slope at h = 0', async ({ page 
   await expect(page.locator('#why')).toContainText('coincide')
   await action(page, 'reset').click()
   await expect(page.locator('#h')).toHaveValue('1')
+
+  await page.locator('#curve').selectOption('cubic')
+  await expect(page.locator('#reading strong.a')).toHaveText('0.25')
+  await expect(page.locator('#drawing .cubic')).toHaveCount(1)
+  await expect(page.locator('#reading strong.b')).toHaveText('1.083')
+  await action(page, 'proof').click()
+  await expect(page.locator('dialog')).toContainText(messages.en.cubicProof2!)
+  await page.keyboard.press('Escape')
+
+  await page.locator('#curve').selectOption('absolute')
+  for (let i = 0; i < 5; i++) await page.locator('#x').press('ArrowLeft')
+  await expect(page.locator('#reading strong.a')).toHaveText('Undefined')
+  await expect(page.locator('#drawing .tangent')).toHaveCount(0)
+  await expect(page.locator('#reading strong.b')).toHaveText('1')
+  await page.locator('#h').press('Home')
+  await expect(page.locator('#reading strong.b')).toHaveText('−1')
+  await expect(page.locator('#why')).toHaveText(messages.en.corner!)
+  await action(page, 'limit').click()
+  await expect(page.locator('#reading strong.b')).toHaveText('Undefined')
+  await expect(page.locator('#drawing .secant, #drawing .tangent')).toHaveCount(0)
+  await page.locator('#language').selectOption('zh-Hans')
+  await expect(page.locator('#curve')).toHaveValue('absolute')
+  await expect(page.locator('#why')).toHaveText(messages['zh-Hans'].corner!)
+  await action(page, 'reset').click()
+  await expect(page.locator('#curve')).toHaveValue('square')
 })
 
 test('touchscreen drag on a narrow viewport', async ({ browser }) => {
@@ -188,7 +213,7 @@ test('invalid answers, retry, feedback localization and in-progress answers', as
 })
 
 for (const lang of Object.keys(languages) as Locale[]) {
-  test(lang + ' mobile lessons, nine questions, feedback and score', async ({ page }) => {
+  test(lang + ' mobile lessons, eleven questions, feedback and score', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.setViewportSize({ width: 320, height: 700 })
@@ -203,6 +228,17 @@ for (const lang of Object.keys(languages) as Locale[]) {
       await action(page, 'proof').click()
       await expect(page.locator('dialog')).toContainText(dict[`${lab}Proof1`]!)
       await page.keyboard.press('Escape')
+      if (lab === 'calculus') {
+        for (const curve of ['cubic', 'absolute'] as const) {
+          await page.locator('#curve').selectOption(curve)
+          await expect(page.locator('#why')).toHaveText(dict[`${curve}Why`]!)
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+          await action(page, 'proof').click()
+          await expect(page.locator('dialog')).toContainText(dict[`${curve}Proof2`]!)
+          expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+          await page.keyboard.press('Escape')
+        }
+      }
       await action(page, 'practice').click()
       for (const [i, answer] of answers[lab].entries()) {
         await expect(page.locator('.problem')).toHaveText(dict[(lab + 'Q' + (i + 1)) as Key]!)
@@ -212,7 +248,8 @@ for (const lang of Object.keys(languages) as Locale[]) {
         expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
         await page.locator('#quiz button').click()
       }
-      await expect(page.locator('.complete strong')).toHaveText('3 / 3')
+      const total = answers[lab].length
+      await expect(page.locator('.complete strong')).toHaveText(total + ' / ' + total)
       await action(page, 'retry').click()
       await expect(page.locator('#answer')).toHaveValue('')
       await page.keyboard.press('Escape')

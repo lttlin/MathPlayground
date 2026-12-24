@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · English
 
-An interactive math lab for exploring what changes and what stays constant. Drag a vertex, move a vector or bring two points together. The diagram and calculations update together. Each lab includes a derivation and three graded questions with explanations.
+An interactive math lab for exploring what changes and what stays constant. Drag a vertex, move a vector or bring two points together. The diagram and calculations update together. The three labs include derivations and eleven graded questions with explanations.
 
 ![A 3–4–5 triangle with squares of area 9, 16 and 25](docs/preview.png)
 
@@ -24,6 +24,8 @@ Open [127.0.0.1:4317](http://127.0.0.1:4317). To try the production build, stop 
 | Geometry | Start with legs 3 and 4. Select **Rearrange** and sweep horizontally over the puzzle. Then set both legs to 5. | Four congruent triangles slide inside a fixed square. The area left over is always a² + b² = c². |
 | Linear algebra | Compare **Reflect** with **Collapse**, then drag either column away from the other. | The image of the unit square has area \|det A\|. Its orientation reverses for a negative determinant. Collinear columns give zero area. |
 | Calculus | On y = x², set x = 1, h = −0.5 and choose **Bring Q to P**. Repeat from the right. | The secant slope 2x + h tends to 2. At h = 0 only the tangent slope is defined. |
+
+Switch the function selector to **y = |x|** and set x = 0. A positive h gives slope 1, while a negative h gives −1. The two limits disagree, so no tangent is drawn at the corner. Then change to **y = x³/3** at the same point. Both sides approach a horizontal tangent with slope 0.
 
 Use touch or a mouse to drag. Use **Tab** to reach a handle, then the arrow keys to move it. Hold **Shift** for larger steps. The sliders and steppers also work when two handles coincide. Zoom in and drag the background to pan, or focus the zoom percentage and use the arrow keys. Press **Escape** to dismiss a dialog or leave the expanded view.
 
@@ -51,7 +53,7 @@ With Chrome already installed, use `PW_CHANNEL=chrome npm run test:e2e` on macOS
 - Each language has its own [JSON file](src/locales/). Match the keys and placeholders in [English](src/locales/en.json). Keep translations as plain text. When adding a language, register its name, dictionary and detection rules in [i18n.ts](src/i18n.ts), then test a narrow layout and the practice flow.
 - Browser tests use Chromium, including simulated touch input. Physical devices and other engines need separate checks.
 
-The first release uses integer legs from 1 to 8 and matrix entries from −2 to 2 in steps of 0.5. The calculus lab focuses on x² with x and h in [−1.5, 1.5]. Displayed approximations use up to three decimal places.
+The first release uses integer legs from 1 to 8 and matrix entries from −2 to 2 in steps of 0.5. Calculus covers x², x³/3 and |x| with x and h in [−1.5, 1.5]. Displayed approximations use up to three decimal places.
 
 ## License
 

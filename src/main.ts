@@ -2,11 +2,23 @@ import '@fontsource-variable/manrope'
 import './style.css'
 import { detect, fmt, languages, locale, setLocale, t, type Key, type Locale } from './i18n.ts'
 import { icon } from './icons.ts'
-import { snap, triangle, type Lab } from './math.ts'
+import { type Curve, snap, triangle, type Lab } from './math.ts'
 import { geometry } from './labs/geometry.ts'
 import { algebra, presets } from './labs/algebra.ts'
 import { calculus } from './labs/calculus.ts'
-import { controls, initial, limits, proof, reading, slider, tool, toolbar, type Param } from './panels.ts'
+import {
+  controls,
+  curvePicker,
+  insight,
+  initial,
+  limits,
+  proof,
+  reading,
+  slider,
+  tool,
+  toolbar,
+  type Param,
+} from './panels.ts'
 import { freshQuiz, practice, submit } from './practice.ts'
 
 const $ = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
@@ -86,7 +98,7 @@ function render() {
       </section>
       <aside>
         <div class="inspector card">
-          <section><h2>${icon('sliders')}${t(first)}</h2>${controls(lab)}</section>
+          <section><h2>${icon('sliders')}${t(first)}${lab === 'calculus' ? curvePicker(s) : ''}</h2>${controls(lab)}</section>
           <section><h2>${icon('formula')}${t(second)}</h2><div id="reading" aria-live="polite"></div></section>
         </div>
         <section class="insight"><div class="bulb">${icon('bulb', 22)}</div>
@@ -116,7 +128,7 @@ function draw() {
       ? geometry(view, s.a, s.b, s.rearranging, s.progress)
       : lab === 'algebra'
         ? algebra(view, s.matrix)
-        : calculus(view, s.x, s.h)
+        : calculus(view, s.x, s.h, s.curve)
   unit = data.unit
   plot.classList.toggle('pannable', s.zoom > 1)
   stage.classList.toggle('dotted', lab === 'geometry' && s.grid)
@@ -188,7 +200,7 @@ function update() {
     $('#limit').textContent = t(s.h === 0 ? 'separate' : 'limit')
   }
   $('#reading').innerHTML = reading(lab, s)
-  $('#why').textContent = t(lab === 'calculus' && s.h === 0 ? 'atLimit' : `${lab}Why`)
+  $('#why').textContent = t(insight(lab, s))
   draw()
 }
 // The first observation also fires after every panel rebuild. Preserve
@@ -201,7 +213,8 @@ const observer = new ResizeObserver(() => {
 function openDialog() {
   dialog.setAttribute('aria-labelledby', 'dialog-title')
   dialog.innerHTML =
-    tool('close', 'close', t('close')) + (modal === 'practice' ? practice(lab, quizzes[lab]) : proof(lab))
+    tool('close', 'close', t('close')) +
+    (modal === 'practice' ? practice(lab, quizzes[lab]) : proof(lab, s.curve))
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
   const input = $<HTMLInputElement>('#answer')
@@ -236,6 +249,15 @@ function animate(id: 'progress' | 'h', target: number) {
 
 document.addEventListener('change', (e) => {
   const target = e.target as HTMLSelectElement
+  if (target.id === 'curve') {
+    stop()
+    s.curve = target.value as Curve
+    s.panX = s.panY = 0
+    s.zoom = 1
+    render()
+    $('#curve').focus({ preventScroll: true })
+    return
+  }
   if (target.id !== 'language') return
   setLocale(target.value as Locale)
   remember('language', locale)

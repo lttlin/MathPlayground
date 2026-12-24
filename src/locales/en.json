@@ -72,8 +72,8 @@
   "algebraProof1": "Write u = (a, c) and v = (b, d). Each point (x, y) moves to xu + yv. In particular, (1, 1) lands at u + v, the far corner of the new parallelogram.",
   "algebraProof2": "Rotate u by 90° to get (−c, a). Its dot product with v is the base length times the signed height. Take the absolute value for area. Parallel columns or a zero column give zero area.",
   "calculusTitle": "From Secant to Tangent",
-  "calculusIntro": "Drag P along the curve, then bring Q toward P to watch the slopes converge.",
-  "calculusDesc": "On y = x², P = {p}, Q = {q}. Tangent slope {slope}.",
+  "calculusIntro": "Move P along the curve. Bring Q closer from both sides and compare the slopes.",
+  "calculusDesc": "On y = {curve}, P = {p}, Q = {q}. Tangent slope {slope}.",
   "points": "Points on the curve",
   "base": "Position x",
   "offset": "Offset h",
@@ -104,5 +104,16 @@
   "calculusQ2": "At x = −1.5 on y = x², what is the tangent slope?",
   "calculusA2": "The limiting slope is 2x. Substituting −1.5 gives −3, so the curve is falling.",
   "calculusQ3": "For f(x) = x², start at x = 1 and move left by 0.25. What is the secant slope?",
-  "calculusA3": "Moving left gives h = −0.25. The slope is 2 × 1 − 0.25 = 1.75."
+  "calculusA3": "Moving left gives h = −0.25. The slope is 2 × 1 − 0.25 = 1.75.",
+  "curve": "Function",
+  "cubicWhy": "As h shrinks, xh and h²/3 tend to zero. Try x = 0 to find a horizontal tangent.",
+  "cubicLimit": "At h = 0 the secant is undefined. Its limiting slope is x².",
+  "absoluteWhy": "Each side is straight. Set x = 0 and compare Q on the left and right.",
+  "corner": "At x = 0 the left slope is −1 and the right slope is 1. There is no single tangent slope.",
+  "cubicProof2": "Expand the cube and divide by 3h for h ≠ 0. The last two terms vanish as h approaches zero, leaving x².",
+  "absoluteProof2": "On either side of zero, the slope is constant. At zero the two one-sided limits disagree, so the derivative does not exist.",
+  "calculusQ4": "What is the tangent slope of y = x³/3 at x = −1.5?",
+  "calculusA4": "The derivative is x², so (−1.5)² = 2.25.",
+  "calculusQ5": "For y = |x| at x = 0 with h = −0.1, what is the secant slope?",
+  "calculusA5": "The quotient |h| / h equals −1 on the left. On the right it equals 1."
 }
