@@ -159,7 +159,9 @@ function draw() {
     handle.setAttribute('aria-label', label)
     handle.title = label + '. ' + t('keyboard')
   }
-  $('[data-act=fit]').textContent = Math.round(s.zoom * 100) + '%'
+  const fit = $('[data-act=fit]')
+  fit.textContent = Math.round(s.zoom * 100) + '%'
+  fit.setAttribute('aria-label', fit.textContent + ' · ' + t('fit'))
   $<HTMLButtonElement>('[data-act=out]').disabled = s.zoom <= 0.6
   $<HTMLButtonElement>('[data-act=in]').disabled = s.zoom >= 2
   $('[data-act=grid]').setAttribute('aria-pressed', String(s.grid))

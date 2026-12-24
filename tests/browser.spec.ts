@@ -81,6 +81,7 @@ test('geometry handles, stepper limits, grid, zoom, proof, puzzle and reset', as
   await expect(page.locator('.numeric .c')).toHaveText('65')
   await action(page, 'in').click()
   await expect(action(page, 'fit')).toHaveText('110%')
+  await expect(action(page, 'fit')).toHaveAccessibleName('110% · ' + messages.en.fit)
   await action(page, 'grid').click()
   await expect(page.locator('.tileLine')).toHaveCount(0)
   await action(page, 'expand').click()
