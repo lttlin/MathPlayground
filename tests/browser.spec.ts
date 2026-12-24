@@ -195,6 +195,88 @@ test('touchscreen drag on a narrow viewport', async ({ browser }) => {
   await context.close()
 })
 
+test('experiment codes restore the selected lab without exposing the address or practice data', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value: string) => {
+          document.body.dataset.copied = value
+        },
+      },
+    })
+  })
+  await page.goto('/?classroom=example#mp1/geometry/5/6/puzzle/0.35')
+  await expect(page.locator('#a')).toHaveValue('5')
+  await expect(page.locator('#b')).toHaveValue('6')
+  await expect(page.locator('#progress')).toHaveValue('0.35')
+  await page.locator('#language').selectOption('zh-Hant')
+  await action(page, 'practice').click()
+  await page.locator('#answer').fill('87')
+  await page.keyboard.press('Escape')
+  await action(page, 'share').click()
+  const input = page.locator('#experiment')
+  await expect(input).toBeFocused()
+  await action(page, 'copy').click()
+  await expect(page.locator('body')).toHaveAttribute('data-copied', '#mp1/geometry/5/6/puzzle/0.35')
+  await expect(page.locator('#code-status')).toHaveText(messages['zh-Hant'].copied!)
+  await input.fill('#mp1/calculus/absolute/0/-0.5')
+  await input.press('Enter')
+  await expect(page.locator('#curve')).toHaveValue('absolute')
+  await expect(page.locator('#x')).toHaveValue('0')
+  await expect(page.locator('#h')).toHaveValue('-0.5')
+  await expect(action(page, 'share')).toBeFocused()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hant')
+  await page.evaluate(() => {
+    location.hash = '#mp1/algebra/1/2/0.5/1'
+  })
+  await expect(page.locator('[data-preset=collapse]')).toHaveAttribute('aria-pressed', 'true')
+  await selectLab(page, 'geometry')
+  await action(page, 'practice').click()
+  await expect(page.locator('#answer')).toHaveValue('87')
+})
+
+test('bad codes do not change the current experiment and denied clipboard access selects the code', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async () => {
+          throw new Error('denied')
+        },
+      },
+    })
+  })
+  await page.goto('/#mp1/algebra/0/1/2/3')
+  await expect(page.locator('#a')).toHaveValue('3')
+  await page.setViewportSize({ width: 320, height: 650 })
+  for (const lang of Object.keys(languages) as Locale[]) {
+    await page.locator('#language').selectOption(lang)
+    await action(page, 'share').click()
+    const input = page.locator('#experiment')
+    await expect(page.locator('#dialog-title')).toHaveText(messages[lang].share!)
+    await action(page, 'copy').click()
+    await expect(page.locator('#code-status')).toHaveText(messages[lang].copyManual!)
+    await expect(input).toBeFocused()
+    expect(
+      await input.evaluate(
+        (el: HTMLInputElement) => el.selectionStart === 0 && el.selectionEnd === el.value.length,
+      ),
+    ).toBe(true)
+    await input.fill('#mp1/geometry/9/0/squares')
+    await action(page, 'apply').click()
+    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.locator('#code-status')).toHaveText(messages[lang].invalidCode!)
+    expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#a')).toHaveValue('3')
+    await expect(page.locator('#b')).toHaveValue('4')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+
 test('invalid answers, retry, feedback localization and in-progress answers', async ({ page }) => {
   await page.goto('/')
   await action(page, 'practice').click()

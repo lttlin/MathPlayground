@@ -20,6 +20,7 @@ import {
   type Param,
 } from './panels.ts'
 import { freshQuiz, practice, submit } from './practice.ts'
+import { experimentCode, readExperiment, type Experiment } from './experiment.ts'
 
 const $ = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
 const labs: Lab[] = ['geometry', 'algebra', 'calculus']
@@ -35,7 +36,7 @@ let drawnWidth = 0,
   drawnHeight = 0
 let expanded = false
 let anim = 0
-let modal: 'proof' | 'practice' = 'proof'
+let modal: 'proof' | 'practice' | 'share' = 'proof'
 let drag: { pointer: number; id: string; x: number; y: number; unit: number; start: typeof s } | null = null
 
 function saved(key: string) {
@@ -59,8 +60,11 @@ setLocale(currentLanguage())
 function refreshLanguage() {
   const next = currentLanguage()
   if (next === locale) return
+  const code = dialog.open && modal === 'share' ? $<HTMLInputElement>('#experiment').value : null
   setLocale(next)
   render()
+  if (dialog.open) openDialog()
+  if (code !== null) $<HTMLInputElement>('#experiment').value = code
 }
 window.addEventListener('languagechange', refreshLanguage)
 root.dataset.theme = saved('theme') === 'dark' ? 'dark' : 'light'
@@ -95,7 +99,7 @@ function render() {
     header() +
     `<main class="wrap">
     <div class="lead"><div><h1>${title}</h1><p>${t(puzzle ? 'slide' : `${lab}Intro`)}</p></div>
-      <div class="buttons"><button class="action" data-act="reset">${icon('reset', 18)}${t('reset')}</button>
+      <div class="buttons">${tool('share', 'link', t('share'))}<button class="action" data-act="reset">${icon('reset', 18)}${t('reset')}</button>
       <button class="action primary" data-act="practice">${icon('practice', 18)}${t('practice')}</button></div>
     </div>
     <div class="workspace">
@@ -223,13 +227,75 @@ const observer = new ResizeObserver(() => {
   if (stage.clientWidth !== drawnWidth || stage.clientHeight !== drawnHeight) draw()
 })
 
+function sharePanel() {
+  return `<h2 id="dialog-title">${t('share')}</h2>
+    <p id="code-help">${t('codeHelp')}</p>
+    <label class="sr" for="experiment">${t('share')}</label>
+    <input id="experiment" type="text" dir="ltr" autocomplete="off" spellcheck="false"
+      autocapitalize="none" aria-describedby="code-help code-status" maxlength="100">
+    <p role="status" id="code-status"></p>
+    <div class="buttons">
+      <button class="action" data-act="apply">${t('applyCode')}</button>
+      <button class="action primary" data-act="copy">${t('copyCode')}</button>
+    </div>`
+}
+
+function restore(experiment: Experiment) {
+  stop()
+  if (dialog.open) dialog.close()
+  lab = experiment.lab
+  s = states[lab]
+  Object.assign(s, experiment.state, { grid: s.grid })
+  render()
+}
+
+async function useCode(copy: boolean) {
+  const input = $<HTMLInputElement>('#experiment')
+  const message = $('#code-status')
+  const parsed = readExperiment(input.value.trim())
+  if (!parsed) {
+    input.setAttribute('aria-invalid', 'true')
+    message.textContent = t('invalidCode')
+    input.focus()
+    input.select()
+    return
+  }
+  if (!copy) {
+    restore(parsed)
+    $('[data-act=share]').focus({ preventScroll: true })
+    return
+  }
+  const code = experimentCode(parsed.lab, parsed.state)
+  input.value = code
+  try {
+    await navigator.clipboard.writeText(code)
+    if (input.value === code) message.textContent = t('copied')
+  } catch {
+    if (!input.isConnected || !dialog.open || input.value !== code) return
+    input.focus()
+    input.select()
+    message.textContent = t('copyManual')
+  }
+}
+
 function openDialog() {
   dialog.setAttribute('aria-labelledby', 'dialog-title')
   dialog.innerHTML =
     tool('close', 'close', t('close')) +
-    (modal === 'practice' ? practice(lab, quizzes[lab]) : proof(lab, s.curve))
+    (modal === 'share'
+      ? sharePanel()
+      : modal === 'practice'
+        ? practice(lab, quizzes[lab])
+        : proof(lab, s.curve))
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
+  if (modal === 'share') {
+    const code = $<HTMLInputElement>('#experiment')
+    code.value = experimentCode(lab, s)
+    code.focus()
+    code.select()
+    return
+  }
   const input = $<HTMLInputElement>('#answer')
   if (input) {
     input.value = quizzes[lab].input
@@ -279,6 +345,10 @@ document.addEventListener('change', (e) => {
 })
 document.addEventListener('input', (e) => {
   const input = e.target as HTMLInputElement
+  if (input.id === 'experiment') {
+    input.removeAttribute('aria-invalid')
+    $('#code-status').textContent = ''
+  }
   if (input.id === 'answer') quizzes[lab].input = input.value
   if (input.type === 'range') {
     stop()
@@ -350,6 +420,11 @@ document.addEventListener('click', (e) => {
       s.zoom = act === 'fit' ? 1 : snap(s.zoom + (act === 'in' ? 0.1 : -0.1), 0.6, 2, 0.1)
       draw()
       return
+    case 'apply':
+    case 'copy':
+      void useCode(act === 'copy')
+      return
+    case 'share':
     case 'proof':
     case 'practice':
       modal = act
@@ -412,6 +487,11 @@ app.addEventListener('lostpointercapture', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing && (e.target as HTMLElement).id === 'experiment') {
+    e.preventDefault()
+    void useCode(false)
+    return
+  }
   if (e.key === 'Escape' && expanded && !dialog.open) {
     expanded = false
     render()
@@ -458,4 +538,10 @@ document.addEventListener('keydown', (e) => {
     vector && ['ArrowLeft', 'ArrowRight'].includes(e.key) ? 0 : delta,
   )
 })
-render()
+window.addEventListener('hashchange', () => {
+  const next = readExperiment(location.hash)
+  if (next) restore(next)
+})
+const firstExperiment = readExperiment(location.hash)
+if (firstExperiment) restore(firstExperiment)
+else render()

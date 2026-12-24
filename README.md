@@ -31,6 +31,18 @@ Use touch or a mouse to drag. Use **Tab** to reach a handle, then the arrow keys
 
 **Reset** restores the current diagram. **Practice** accepts signed decimal answers with a dot or comma. An empty or malformed answer can be edited before grading. Each numeric submission counts once. Close the dialog to explore further, then reopen it to resume. Choose **Try again** after the results to start over.
 
+## Share an experiment
+
+Use the chain icon beside **Reset** to copy the current experiment code. In a second copy of the app, open **Experiment code**, paste it and choose **Open experiment** or press Enter. If clipboard access is blocked, the text stays selected for manual copying.
+
+| Code | What to explore |
+| --- | --- |
+| `#mp1/geometry/5/5/puzzle/0.5` | Pause the rearrangement halfway with two equal legs. |
+| `#mp1/algebra/1/2/0.5/1` | The second column is twice the first. Drag a vector to restore area. |
+| `#mp1/calculus/absolute/0/-0.5` | Change the sign of h to compare slopes at the corner. |
+
+You can append a code to an app address, for example [the corner of the absolute value function](http://127.0.0.1:4317/#mp1/calculus/absolute/0/-0.5) on the local development server. Reloading such a link restores its starting values. Codes contain the active mathematical parameters only. They omit the address, language, theme, zoom and practice data. Loading a code fits the diagram to the new screen and preserves current practice progress. The [parser](src/experiment.ts) rejects unknown versions, extra fields and values outside the controls’ ranges or step sizes.
+
 ## Language and storage
 
 English, 简体中文, 繁體中文, 日本語, 한국어 and Español are available from the header. On first visit the app checks `navigator.languages` in order, then `navigator.language`. Chinese script tags take priority over region tags. TW, HK and MO select Traditional Chinese when no script is given. Other Chinese regions default to Simplified Chinese. Unsupported preferences and missing strings fall back to English.

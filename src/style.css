@@ -220,6 +220,17 @@ h1 {
   gap: 12px;
   flex: none;
 }
+.lead .buttons {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.lead [data-act='share'] {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  width: 44px;
+  height: 44px;
+}
 .action {
   font-size: 14px;
   border-radius: 11px;
@@ -912,7 +923,20 @@ form label {
   font-size: 14px;
   font-weight: 700;
 }
-#answer {
+#code-help {
+  margin: 12px 0 16px;
+}
+#code-status {
+  min-height: 1.65em;
+  margin: 8px 0 13px;
+  color: var(--accent);
+}
+#experiment {
+  font-family: ui-monospace, monospace;
+  font-size: 14px;
+}
+#answer,
+#experiment {
   display: block;
   border-radius: 10px;
   padding: 10px 14px;
@@ -1156,8 +1180,17 @@ dialog .buttons {
     min-height: 40px;
     padding: 8px 12px;
   }
+  .lead [data-act='share'] {
+    width: 40px;
+    height: 40px;
+  }
   .insight {
     gap: 12px;
+  }
+}
+@media (max-width: 440px) {
+  #code-status + .buttons .action {
+    flex: 1 1 150px;
   }
 }
 @media (max-width: 620px) {
