@@ -1,5 +1,7 @@
 # MathPlayground
 
+**[Live demo ↗](https://lttlin.github.io/MathPlayground/)** · [Quick guide](https://lttlin.github.io/tools/mathplayground/) · [All tools](https://lttlin.github.io/)
+
 [简体中文](README.zh-CN.md) · English
 
 An interactive math lab for exploring what changes and what stays constant. Drag a vertex, move a vector or bring two points together. The diagram and calculations update together. The three labs include derivations and eleven graded questions with explanations.

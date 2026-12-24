@@ -1,5 +1,7 @@
 # MathPlayground
 
+**[在线试用 ↗](https://lttlin.github.io/MathPlayground/)** · [上手示例](https://lttlin.github.io/zh/tools/mathplayground/) · [全部工具](https://lttlin.github.io/zh/)
+
 简体中文 · [English](README.md)
 
 拖动三角形的顶点、改变矩阵的列向量，或让曲线上的两个点逐渐重合。图形、等式与数值会一起更新。三个实验都配有推导，共有十一道练习，提交后可以看到判分和解题过程。
