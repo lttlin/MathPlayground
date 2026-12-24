@@ -1,0 +1,426 @@
+import '@fontsource-variable/manrope'
+import './style.css'
+import { detect, fmt, languages, locale, setLocale, t, type Key, type Locale } from './i18n.ts'
+import { icon } from './icons.ts'
+import { snap, triangle, type Lab } from './math.ts'
+import { geometry } from './labs/geometry.ts'
+import { algebra, presets } from './labs/algebra.ts'
+import { calculus } from './labs/calculus.ts'
+import { controls, initial, limits, proof, reading, slider, tool, toolbar, type Param } from './panels.ts'
+import { freshQuiz, practice, submit } from './practice.ts'
+
+const $ = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
+const labs: Lab[] = ['geometry', 'algebra', 'calculus']
+const states = { geometry: initial(), algebra: initial(), calculus: initial() }
+const quizzes = { geometry: freshQuiz(), algebra: freshQuiz(), calculus: freshQuiz() }
+const app = $('#app')
+const dialog = $<HTMLDialogElement>('dialog')
+const root = document.documentElement
+let lab: Lab = 'geometry'
+let s = states[lab]
+let unit = 1
+let drawnWidth = 0,
+  drawnHeight = 0
+let expanded = false
+let anim = 0
+let modal: 'proof' | 'practice' = 'proof'
+let drag: { pointer: number; id: string; x: number; y: number; unit: number; start: typeof s } | null = null
+
+function saved(key: string) {
+  try {
+    return localStorage.getItem('mathplayground.' + key)
+  } catch {
+    return null
+  }
+}
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem('mathplayground.' + key, value)
+  } catch {
+    /* private sessions can still switch */
+  }
+}
+setLocale(detect(navigator.languages ?? [], navigator.language, saved('language')))
+root.dataset.theme = saved('theme') === 'dark' ? 'dark' : 'light'
+
+function header() {
+  const dark = root.dataset.theme === 'dark'
+  return `<header><div class="top wrap">
+    <div class="brand"><img src="./mark.svg" alt="">MathPlayground</div>
+    <nav aria-label="${t('experiments')}">${labs.map((id) => `<button data-act="lab" data-lab="${id}" aria-pressed="${id === lab}">${icon(id)}${t(id)}</button>`).join('')}</nav>
+    <div class="prefs"><label class="locale">${icon('globe', 19)}<span>${languages[locale]}</span>${icon('down', 15)}
+      <select aria-label="${t('language')}" id="language">${Object.entries(languages)
+        .map(
+          ([id, name]) =>
+            `<option lang="${id}" value="${id}" ${locale === id ? 'selected' : ''}>${name}</option>`,
+        )
+        .join('')}</select></label>
+      ${tool('theme', dark ? 'sun' : 'moon', t(dark ? 'light' : 'dark'))}
+    </div></div></header>`
+}
+
+function render() {
+  drag = null
+  root.lang = locale
+  root.classList.toggle('expanded', expanded)
+  const title = t(`${lab}Title`)
+  document.title = title + ' · MathPlayground'
+  const first: Key = lab === 'geometry' ? 'lengths' : lab === 'algebra' ? 'matrix' : 'points'
+  const second: Key = lab === 'geometry' ? 'equation' : lab === 'algebra' ? 'det' : 'slopes'
+  const puzzle = lab === 'geometry' && s.rearranging
+  app.innerHTML =
+    header() +
+    `<main class="wrap">
+    <div class="lead"><div><h1>${title}</h1><p>${t(puzzle ? 'slide' : `${lab}Intro`)}</p></div>
+      <div class="buttons"><button class="action" data-act="reset">${icon('reset', 18)}${t('reset')}</button>
+      <button class="action primary" data-act="practice">${icon('practice', 18)}${t('practice')}</button></div>
+    </div>
+    <div class="workspace">
+      <section id="stage" class="card ${lab}" aria-label="${title}">
+        <div id="plot"><svg id="drawing" role="img"></svg><div id="handles"></div></div>
+        ${toolbar(lab, s)}
+        ${tool('expand', expanded ? 'shrink' : 'expand', t(expanded ? 'shrink' : 'expand'))}
+        ${puzzle ? `<div class="timeline"><button class="icon" data-act="play"></button><span>c²</span>${slider('progress', t('progress'), 'c')}<span>a² + b²</span></div>` : ''}
+        <div class="zoom">${tool('out', 'minus', t('zoomOut'))}<button data-act="fit" aria-label="${t('fit')}" title="${t('fit')}"></button>${tool('in', 'plus', t('zoomIn'))}</div>
+        ${tool('grid', 'grid', t('grid'))}
+      </section>
+      <aside>
+        <div class="inspector card">
+          <section><h2>${icon('sliders')}${t(first)}</h2>${controls(lab)}</section>
+          <section><h2>${icon('formula')}${t(second)}</h2><div id="reading" aria-live="polite"></div></section>
+        </div>
+        <section class="insight"><div class="bulb">${icon('bulb', 22)}</div>
+          <div><h2>${t('why')}</h2><p id="why"></p><button data-act="proof">${t('proof')}${icon('arrow', 17)}</button></div>
+        </section>
+      </aside>
+    </div><span class="sr" id="keys">${t('keyboard')}</span>
+  </main>`
+  observer.disconnect()
+  observer.observe($('#stage'))
+  update()
+}
+
+function draw() {
+  const stage = $('#stage')
+  const size = { width: stage.clientWidth, height: stage.clientHeight, grid: s.grid, zoom: s.zoom }
+  drawnWidth = size.width
+  drawnHeight = size.height
+  const plot = $('#plot')
+  const maxX = (size.width * Math.max(0, s.zoom - 1)) / 2,
+    maxY = (size.height * Math.max(0, s.zoom - 1)) / 2
+  s.panX = Math.max(-maxX, Math.min(s.panX, maxX))
+  s.panY = Math.max(-maxY, Math.min(s.panY, maxY))
+  const view = { ...size, panX: s.panX, panY: s.panY }
+  const data =
+    lab === 'geometry'
+      ? geometry(view, s.a, s.b, s.rearranging, s.progress)
+      : lab === 'algebra'
+        ? algebra(view, s.matrix)
+        : calculus(view, s.x, s.h)
+  unit = data.unit
+  plot.classList.toggle('pannable', s.zoom > 1)
+  stage.classList.toggle('dotted', lab === 'geometry' && s.grid)
+  const drawing = $('#drawing')
+  drawing.setAttribute('aria-label', data.desc)
+  drawing.innerHTML = data.svg
+  for (const { id, point, color, label } of data.handles) {
+    let handle = $<HTMLButtonElement>('#handle-' + id)
+    if (!handle) {
+      handle = document.createElement('button')
+      handle.className = 'handle ' + color + ' ' + id
+      handle.id = 'handle-' + id
+      handle.dataset.handle = id
+      handle.setAttribute('aria-describedby', 'keys')
+      $('#handles').append(handle)
+    }
+    handle.style.left = point[0] + 'px'
+    handle.style.top = point[1] + 'px'
+    if (id !== 'u' && id !== 'v') {
+      const key = id as Param
+      const [min, max] = limits[key]
+      handle.setAttribute('role', 'slider')
+      handle.setAttribute('aria-valuenow', String(s[key]))
+      handle.setAttribute('aria-valuemin', String(min))
+      handle.setAttribute('aria-valuemax', String(max))
+      handle.setAttribute('aria-orientation', id === 'a' ? 'vertical' : 'horizontal')
+    }
+    handle.setAttribute('aria-label', label)
+    handle.title = label + '. ' + t('keyboard')
+  }
+  $('[data-act=fit]').textContent = Math.round(s.zoom * 100) + '%'
+  $<HTMLButtonElement>('[data-act=out]').disabled = s.zoom <= 0.6
+  $<HTMLButtonElement>('[data-act=in]').disabled = s.zoom >= 2
+  $('[data-act=grid]').setAttribute('aria-pressed', String(s.grid))
+}
+
+function update() {
+  document.querySelectorAll<HTMLInputElement>('input[type=range]').forEach((input) => {
+    const id = input.id as Param
+    const [min, max] = limits[id]
+    input.value = String(s[id])
+    input.setAttribute('aria-valuetext', fmt(s[id]))
+    input.style.setProperty('--progress', (100 * (s[id] - min)) / (max - min) + '%')
+    if (id !== 'progress') $('#' + id + '-value').textContent = fmt(s[id])
+  })
+  document.querySelectorAll<HTMLButtonElement>('[data-id],[data-idx]').forEach((btn) => {
+    const id = btn.dataset.id as Param | undefined
+    const [min, max] = limits[id ?? 'matrix']
+    const val = id ? s[id] : s.matrix[Number(btn.dataset.idx)]
+    btn.disabled = btn.dataset.act === 'less' ? val <= min : val >= max
+  })
+  if (lab === 'geometry') {
+    const { c } = triangle(s.a, s.b)
+    $('#length').textContent = (Number.isInteger(c) ? '' : '≈ ') + fmt(c)
+    if (s.rearranging) {
+      const play = $('[data-act=play]')
+      play.setAttribute('aria-label', t(anim ? 'pause' : s.progress === 1 ? 'reverse' : 'play'))
+      play.innerHTML = icon(anim ? 'pause' : 'play', 16)
+    }
+  } else if (lab === 'algebra') {
+    s.matrix.forEach((val, i) => ($('#entry' + i).textContent = fmt(val)))
+    document.querySelectorAll<HTMLElement>('[data-preset]').forEach((btn) => {
+      btn.setAttribute(
+        'aria-pressed',
+        String(String(s.matrix) === String(presets[btn.dataset.preset as keyof typeof presets])),
+      )
+    })
+  } else {
+    $('#limit').textContent = t(s.h === 0 ? 'separate' : 'limit')
+  }
+  $('#reading').innerHTML = reading(lab, s)
+  $('#why').textContent = t(lab === 'calculus' && s.h === 0 ? 'atLimit' : `${lab}Why`)
+  draw()
+}
+// The first observation also fires after every panel rebuild. Preserve
+// drag targets when the current layout was already painted at this size.
+const observer = new ResizeObserver(() => {
+  const stage = $('#stage')
+  if (stage.clientWidth !== drawnWidth || stage.clientHeight !== drawnHeight) draw()
+})
+
+function openDialog() {
+  dialog.setAttribute('aria-labelledby', 'dialog-title')
+  dialog.innerHTML =
+    tool('close', 'close', t('close')) + (modal === 'practice' ? practice(lab, quizzes[lab]) : proof(lab))
+  if (!dialog.open) dialog.showModal()
+  dialog.scrollTop = 0
+  const input = $<HTMLInputElement>('#answer')
+  if (input) {
+    input.value = quizzes[lab].input
+    if (input.readOnly) $('#quiz button').focus()
+    else input.focus()
+  } else dialog.querySelector<HTMLButtonElement>('.action, .icon')?.focus()
+}
+
+function stop() {
+  cancelAnimationFrame(anim)
+  anim = 0
+}
+function animate(id: 'progress' | 'h', target: number) {
+  const start = performance.now(),
+    from = s[id]
+  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? 1
+    : id === 'progress'
+      ? 1800
+      : 1150
+  function frame(now: number) {
+    const k = Math.min(1, Math.max(0, (now - start) / duration))
+    const [min, max, step] = limits[id]
+    s[id] = snap(from + (target - from) * (k * k * (3 - 2 * k)), min, max, step)
+    anim = k === 1 ? 0 : requestAnimationFrame(frame)
+    update()
+  }
+  anim = requestAnimationFrame(frame)
+}
+
+document.addEventListener('change', (e) => {
+  const target = e.target as HTMLSelectElement
+  if (target.id !== 'language') return
+  setLocale(target.value as Locale)
+  remember('language', locale)
+  render()
+  $('#language').focus()
+})
+document.addEventListener('input', (e) => {
+  const input = e.target as HTMLInputElement
+  if (input.id === 'answer') quizzes[lab].input = input.value
+  if (input.type === 'range') {
+    stop()
+    s[input.id as Param] = input.valueAsNumber
+    update()
+  }
+})
+dialog.addEventListener('submit', (e) => {
+  e.preventDefault()
+  submit(lab, quizzes[lab])
+  openDialog()
+})
+document.addEventListener('click', (e) => {
+  const btn = (e.target as Element).closest<HTMLButtonElement>('[data-act]')
+  if (!btn) return
+  const { act, id, idx, preset } = btn.dataset
+  const running = !!anim
+  if (!['grid', 'fit', 'in', 'out'].includes(act ?? '')) stop()
+  switch (act) {
+    case 'lab':
+      lab = btn.dataset.lab as Lab
+      s = states[lab]
+      break
+    case 'theme':
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+      remember('theme', root.dataset.theme)
+      break
+    case 'reset':
+      Object.assign(s, initial())
+      break
+    case 'expand':
+      expanded = !expanded
+      break
+    case 'squares':
+    case 'rearrange':
+      s.rearranging = act === 'rearrange'
+      s.panX = s.panY = 0
+      s.zoom = 1
+      break
+    case 'play':
+      if (!running) animate('progress', s.progress === 1 ? 0 : 1)
+      update()
+      return
+    case 'limit':
+      animate('h', s.h === 0 ? 1 : 0)
+      return
+    case 'preset':
+      s.matrix = [...presets[preset as keyof typeof presets]]
+      update()
+      return
+    case 'less':
+    case 'more': {
+      const sign = act === 'less' ? -1 : 1
+      if (id) {
+        const key = id as Param
+        const [lo, hi, step] = limits[key]
+        s[key] = snap(s[key] + sign * step, lo, hi, step)
+      } else s.matrix[Number(idx)] = snap(s.matrix[Number(idx)] + sign * 0.5, ...limits.matrix)
+      update()
+      return
+    }
+    case 'grid':
+      s.grid = !s.grid
+      draw()
+      return
+    case 'fit':
+    case 'in':
+    case 'out':
+      s.zoom = act === 'fit' ? 1 : snap(s.zoom + (act === 'in' ? 0.1 : -0.1), 0.6, 2, 0.1)
+      draw()
+      return
+    case 'proof':
+    case 'practice':
+      modal = act
+      update()
+      openDialog()
+      return
+    case 'close':
+      dialog.close()
+      return
+    case 'retry':
+      quizzes[lab] = freshQuiz()
+      openDialog()
+      return
+  }
+  render()
+  if (e.detail === 0 || expanded) {
+    $(act === 'lab' ? `[data-lab="${lab}"]` : `[data-act="${act}"]`)?.focus()
+  }
+})
+
+function move(id: string, start: typeof s, dx: number, dy: number) {
+  if (id === 'u' || id === 'v') {
+    const col = id === 'u' ? 0 : 1
+    s.matrix[col] = snap(start.matrix[col] + dx, ...limits.matrix)
+    s.matrix[col + 2] = snap(start.matrix[col + 2] + dy, ...limits.matrix)
+  } else {
+    const key = id as Param
+    const [lo, hi, step] = limits[key]
+    s[key] = snap(start[key] + (id === 'a' ? dy : dx), lo, hi, step)
+  }
+  update()
+}
+
+app.addEventListener('pointerdown', (e) => {
+  const plot = $('#plot')
+  if (!plot.contains(e.target as Node) || drag || e.button !== 0) return
+  const target = e.target as HTMLElement
+  const id = target.classList.contains('scrub') ? 'progress' : (target.dataset.handle ?? 'pan')
+  if (id === 'pan' && s.zoom <= 1) return
+  stop()
+  plot.setPointerCapture(e.pointerId)
+  drag = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, unit, start: structuredClone(s) }
+})
+app.addEventListener('pointermove', (e) => {
+  if (drag?.pointer !== e.pointerId) return
+  const { id, x, y, unit, start } = drag
+  if (id === 'pan') {
+    s.panX = start.panX + e.clientX - x
+    s.panY = start.panY + e.clientY - y
+    draw()
+  } else if (id === 'progress') {
+    const distance = Math.min(300, (start.a + start.b) * unit * 0.75)
+    move(id, start, (e.clientX - x) / distance, 0)
+  } else move(id, start, (e.clientX - x) / unit, (y - e.clientY) / unit)
+})
+app.addEventListener('lostpointercapture', (e) => {
+  if (drag?.pointer === e.pointerId) {
+    drag = null
+    update()
+  }
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && expanded && !dialog.open) {
+    expanded = false
+    render()
+    $('[data-act=expand]').focus()
+    return
+  }
+  const target = e.target as HTMLElement
+  if (expanded && e.key === 'Tab') {
+    const buttons = $('#stage').querySelectorAll<HTMLElement>('button:enabled,input')
+    const end = buttons.length - 1
+    if (target === buttons[e.shiftKey ? 0 : end]) {
+      e.preventDefault()
+      buttons[e.shiftKey ? end : 0].focus()
+    }
+  }
+  if (target.matches('[data-act=fit]') && s.zoom > 1 && e.key.startsWith('Arrow')) {
+    e.preventDefault()
+    if (e.key === 'ArrowRight') s.panX -= 30
+    if (e.key === 'ArrowLeft') s.panX += 30
+    if (e.key === 'ArrowDown') s.panY -= 30
+    if (e.key === 'ArrowUp') s.panY += 30
+    draw()
+    return
+  }
+  const id = target.dataset.handle
+  if (id && id !== 'u' && id !== 'v' && ['Home', 'End'].includes(e.key)) {
+    e.preventDefault()
+    stop()
+    const key = id as Param
+    s[key] = limits[key][e.key === 'Home' ? 0 : 1]
+    update()
+    return
+  }
+  if (!id || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
+  e.preventDefault()
+  stop()
+  const vector = id === 'u' || id === 'v'
+  const step = limits[vector ? 'matrix' : (id as Param)][2] * (e.shiftKey ? (id === 'h' ? 10 : 2) : 1)
+  const delta = (e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : -1) * step
+  move(
+    id,
+    s,
+    vector && ['ArrowUp', 'ArrowDown'].includes(e.key) ? 0 : delta,
+    vector && ['ArrowLeft', 'ArrowRight'].includes(e.key) ? 0 : delta,
+  )
+})
+render()

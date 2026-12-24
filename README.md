@@ -1,0 +1,58 @@
+# MathPlayground
+
+[简体中文](README.zh-CN.md) · English
+
+An interactive math lab for exploring what changes and what stays constant. Drag a vertex, move a vector or bring two points together. The diagram and calculations update together. Each lab includes a derivation and three graded questions with explanations.
+
+![A 3–4–5 triangle with squares of area 9, 16 and 25](docs/preview.png)
+
+## Run locally
+
+Use Node.js 22.18+ and npm. The app uses TypeScript, SVG and Vite. All lessons, diagrams and fonts are served locally. No account, server API or key is required.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [127.0.0.1:4317](http://127.0.0.1:4317). To try the production build, stop the development server, run `npm run build` and then `npm run preview`. The static output is in `dist/`. Both servers bind to loopback and use the same port.
+
+## Three things to try
+
+| Lab | Experiment | What to watch |
+| --- | --- | --- |
+| Geometry | Start with legs 3 and 4. Select **Rearrange** and sweep horizontally over the puzzle. Then set both legs to 5. | Four congruent triangles slide inside a fixed square. The area left over is always a² + b² = c². |
+| Linear algebra | Compare **Reflect** with **Collapse**, then drag either column away from the other. | The image of the unit square has area \|det A\|. Its orientation reverses for a negative determinant. Collinear columns give zero area. |
+| Calculus | On y = x², set x = 1, h = −0.5 and choose **Bring Q to P**. Repeat from the right. | The secant slope 2x + h tends to 2. At h = 0 only the tangent slope is defined. |
+
+Use touch or a mouse to drag. Use **Tab** to reach a handle, then the arrow keys to move it. Hold **Shift** for larger steps. The sliders and steppers also work when two handles coincide. Zoom in and drag the background to pan, or focus the zoom percentage and use the arrow keys. Press **Escape** to dismiss a dialog or leave the expanded view.
+
+**Reset** restores the current diagram. **Practice** accepts signed decimal answers with a dot or comma. An empty or malformed answer can be edited before grading. Each numeric submission counts once. Close the dialog to explore further, then reopen it to resume. Choose **Try again** after the results to start over.
+
+## Language and storage
+
+English, 简体中文, 繁體中文, 日本語, 한국어 and Español are available from the header. On first visit the app checks `navigator.languages` in order, then `navigator.language`. Chinese script tags take priority over region tags. TW, HK and MO select Traditional Chinese when no script is given. Other Chinese regions default to Simplified Chinese. Unsupported preferences and missing strings fall back to English.
+
+Language and theme choices are saved in local storage when available. Changing the language keeps the active diagram, parameters and practice progress. Reloading starts fresh exercises. The app has no analytics or remote data store.
+
+## Test and contribute
+
+```sh
+npm run check
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+With Chrome already installed, use `PW_CHANNEL=chrome npm run test:e2e` on macOS or Linux instead of downloading Chromium. Browser tests start a local server if needed. Leave port 4317 free or run this project there.
+
+- `npm run check` checks formatting, types, math, grading and translations. `npm run format` formats the code.
+- [Math functions](src/math.ts) are independent of the browser. [Drawing modules](src/labs/) use the same values as the controls. The unit tests check triangle separation at every puzzle step, all selectable matrices and both sides of the derivative limit.
+- Each language has its own [JSON file](src/locales/). Match the keys and placeholders in [English](src/locales/en.json). Keep translations as plain text. When adding a language, register its name, dictionary and detection rules in [i18n.ts](src/i18n.ts), then test a narrow layout and the practice flow.
+- Browser tests use Chromium, including simulated touch input. Physical devices and other engines need separate checks.
+
+The first release uses integer legs from 1 to 8 and matrix entries from −2 to 2 in steps of 0.5. The calculus lab focuses on x² with x and h in [−1.5, 1.5]. Displayed approximations use up to three decimal places.
+
+## License
+
+[MIT](LICENSE) © 2026 MathPlayground contributors. Manrope is bundled under the [SIL Open Font License 1.1](public/Manrope-OFL.txt).

@@ -1,0 +1,31 @@
+{
+  "name": "mathplayground",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4317 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build --base=./",
+    "preview": "vite preview --host 127.0.0.1 --port 4317 --strictPort",
+    "test": "node --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "format": "prettier --write src tests *.ts *.html",
+    "check": "prettier --check src tests *.ts *.html && npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2"
+  },
+  "devDependencies": {
+    "@playwright/cli": "^0.1.27",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
