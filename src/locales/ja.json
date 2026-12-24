@@ -4,6 +4,7 @@
   "algebra": "線形代数",
   "calculus": "微積分",
   "language": "言語",
+  "autoLanguage": "ブラウザーに合わせる",
   "dark": "ダークモードに切り替え",
   "light": "ライトモードに切り替え",
   "reset": "リセット",

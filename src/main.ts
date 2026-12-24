@@ -1,6 +1,6 @@
 import '@fontsource-variable/manrope'
 import './style.css'
-import { detect, fmt, languages, locale, setLocale, t, type Key, type Locale } from './i18n.ts'
+import { detect, fmt, languages, locale, setLocale, t, type Key } from './i18n.ts'
 import { icon } from './icons.ts'
 import { type Curve, snap, triangle, type Lab } from './math.ts'
 import { geometry } from './labs/geometry.ts'
@@ -45,14 +45,24 @@ function saved(key: string) {
     return null
   }
 }
-function remember(key: string, value: string) {
+function remember(key: string, value: string | null) {
   try {
-    localStorage.setItem('mathplayground.' + key, value)
+    if (value === null) localStorage.removeItem('mathplayground.' + key)
+    else localStorage.setItem('mathplayground.' + key, value)
   } catch {
     /* private sessions can still switch */
   }
 }
-setLocale(detect(navigator.languages ?? [], navigator.language, saved('language')))
+let preference = saved('language')
+const currentLanguage = () => detect(navigator.languages ?? [], navigator.language, preference)
+setLocale(currentLanguage())
+function refreshLanguage() {
+  const next = currentLanguage()
+  if (next === locale) return
+  setLocale(next)
+  render()
+}
+window.addEventListener('languagechange', refreshLanguage)
 root.dataset.theme = saved('theme') === 'dark' ? 'dark' : 'light'
 
 function header() {
@@ -61,12 +71,13 @@ function header() {
     <div class="brand"><img src="./mark.svg" alt="">MathPlayground</div>
     <nav aria-label="${t('experiments')}">${labs.map((id) => `<button data-act="lab" data-lab="${id}" aria-pressed="${id === lab}">${icon(id)}${t(id)}</button>`).join('')}</nav>
     <div class="prefs"><label class="locale">${icon('globe', 19)}<span>${languages[locale]}</span>${icon('down', 15)}
-      <select aria-label="${t('language')}" id="language">${Object.entries(languages)
-        .map(
-          ([id, name]) =>
-            `<option lang="${id}" value="${id}" ${locale === id ? 'selected' : ''}>${name}</option>`,
-        )
-        .join('')}</select></label>
+      <select aria-label="${t('language')}" id="language">
+        <option value="auto">${t('autoLanguage')}</option>${Object.entries(languages)
+          .map(
+            ([id, name]) =>
+              `<option lang="${id}" value="${id}" ${preference === id ? 'selected' : ''}>${name}</option>`,
+          )
+          .join('')}</select></label>
       ${tool('theme', dark ? 'sun' : 'moon', t(dark ? 'light' : 'dark'))}
     </div></div></header>`
 }
@@ -261,9 +272,9 @@ document.addEventListener('change', (e) => {
     return
   }
   if (target.id !== 'language') return
-  setLocale(target.value as Locale)
-  remember('language', locale)
-  render()
+  preference = target.value === 'auto' ? null : target.value
+  remember('language', preference)
+  refreshLanguage()
   $('#language').focus()
 })
 document.addEventListener('input', (e) => {

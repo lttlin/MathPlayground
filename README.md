@@ -35,7 +35,7 @@ Use touch or a mouse to drag. Use **Tab** to reach a handle, then the arrow keys
 
 English, 简体中文, 繁體中文, 日本語, 한국어 and Español are available from the header. On first visit the app checks `navigator.languages` in order, then `navigator.language`. Chinese script tags take priority over region tags. TW, HK and MO select Traditional Chinese when no script is given. Other Chinese regions default to Simplified Chinese. Unsupported preferences and missing strings fall back to English.
 
-Language and theme choices are saved in local storage when available. Changing the language keeps the active diagram, parameters and practice progress. Reloading starts fresh exercises. The app has no analytics or remote data store.
+Language and theme choices are saved in local storage when available. Changing the language keeps the active diagram, parameters and practice progress. Select **Follow browser** to remove the saved language and follow browser changes again. Your theme stays as you set it. Reloading starts fresh exercises. The app has no analytics or remote data store.
 
 ## Test and contribute
 

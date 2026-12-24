@@ -4,6 +4,7 @@
   "algebra": "Álgebra lineal",
   "calculus": "Cálculo",
   "language": "Idioma",
+  "autoLanguage": "Usar idioma del navegador",
   "dark": "Activar tema oscuro",
   "light": "Activar tema claro",
   "reset": "Reiniciar",

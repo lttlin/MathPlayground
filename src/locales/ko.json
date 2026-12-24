@@ -4,6 +4,7 @@
   "algebra": "선형대수",
   "calculus": "미적분",
   "language": "언어",
+  "autoLanguage": "브라우저 언어 사용",
   "dark": "다크 모드로 전환",
   "light": "라이트 모드로 전환",
   "reset": "초기화",

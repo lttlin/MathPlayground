@@ -4,6 +4,7 @@
   "algebra": "线性代数",
   "calculus": "微积分",
   "language": "语言",
+  "autoLanguage": "跟随浏览器",
   "dark": "切换到深色模式",
   "light": "切换到浅色模式",
   "reset": "重置",

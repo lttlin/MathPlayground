@@ -32,6 +32,9 @@ test('navigator.languages, language fallback, manual override and state on switc
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
   await expect(page.locator('#language')).toHaveValue('ja')
+  await page.locator('#language').selectOption('auto')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hant')
+  expect(await page.evaluate(() => localStorage.getItem('mathplayground.language'))).toBeNull()
 })
 for (const [tag, expected] of [
   ['fr-FR', 'en'],

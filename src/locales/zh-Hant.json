@@ -4,6 +4,7 @@
   "algebra": "線性代數",
   "calculus": "微積分",
   "language": "語言",
+  "autoLanguage": "跟隨瀏覽器",
   "dark": "切換到深色模式",
   "light": "切換到淺色模式",
   "reset": "重設",

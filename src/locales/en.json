@@ -4,6 +4,7 @@
   "algebra": "Linear Algebra",
   "calculus": "Calculus",
   "language": "Language",
+  "autoLanguage": "Follow browser",
   "dark": "Use dark theme",
   "light": "Use light theme",
   "reset": "Reset",
