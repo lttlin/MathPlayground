@@ -1,23 +1,22 @@
-# MathPlayground
-
-**[在线试用 ↗](https://lttlin.github.io/MathPlayground/)** · [上手示例](https://lttlin.github.io/zh/tools/mathplayground/) · [全部工具](https://lttlin.github.io/zh/)
+# ProofKite
 
 简体中文 · [English](README.md)
 
-拖动三角形的顶点、改变矩阵的列向量，或让曲线上的两个点逐渐重合。图形、等式与数值会一起更新。三个实验都配有推导，共有十一道练习，提交后可以看到判分和解题过程。
+## 9 + 16 = 25。拖动一个顶点呢？
+
+**[拖动三角形 ↗](https://lttlin.github.io/ProofKite/)**
+
+先固定边长为 **3、4、5** 的直角三角形。把短直角边加长一个单位，先别看读数。斜边上的正方形，面积会变成多少？
+
+<details><summary>展开验算</summary>
+
+两条直角边现在都是 4。两个小正方形各占 16，斜边上的正方形面积就是 **32**，边长是 √32。
+
+</details>
+
+换一间实验室，还能看看矩阵怎样改变单位正方形，或让一条割线的两个端点逐渐靠拢。
 
 ![勾股定理实验中，三条边上的正方形面积为 9、16 和 25](docs/preview-zh.png)
-
-## 本地运行
-
-需要 Node.js 22.18 或更高版本和 npm。项目使用 TypeScript、SVG 和 Vite。课程、图示和字体随网站一起提供，无需注册账号、配置后端或申请密钥。
-
-```sh
-npm ci
-npm run dev
-```
-
-打开 [127.0.0.1:4317](http://127.0.0.1:4317)。预览生产版时，先停止开发服务，再依次运行 `npm run build` 和 `npm run preview`。构建结果在 `dist/` 中。两种服务都只监听本机，使用同一个端口。
 
 ## 从这三个例子开始
 
@@ -59,7 +58,7 @@ npm run dev
 
 ## 用短码复现实验
 
-点击「重置」旁的链条图标，复制当前实验的短码。在另一台设备上打开 MathPlayground，点击同一个图标，粘贴短码后选择「打开实验」或按回车。浏览器不允许写入剪贴板时，可以手动复制选中的文字。
+点击「重置」旁的链条图标，复制当前实验的短码。在另一台设备上打开 ProofKite，点击同一个图标，粘贴短码后选择「打开实验」或按回车。浏览器不允许写入剪贴板时，可以手动复制选中的文字。
 
 | 实验短码 | 可以试试 |
 | --- | --- |
@@ -74,6 +73,17 @@ npm run dev
 顶部可切换 English、简体中文、繁體中文、日本語、한국어 和 Español。首次访问按顺序检查 `navigator.languages`，再检查 `navigator.language`。中文优先看 Hans 或 Hant 脚本标记。没有明确脚本时，TW、HK、MO 对应繁体，其他中文地区默认简体。未匹配到语言或缺少译文时使用英文。
 
 浏览器允许本地存储时，网站会记住手动选择的语言和主题。切换语言保留当前实验、参数和练习进度。选择「跟随浏览器」可清除手动语言偏好，恢复自动识别，主题设置不受影响。刷新后练习重新开始，实验会加载网址中的有效短码或默认参数。网站没有访客统计或远程数据存储。
+
+## 在本机运行三间实验室
+
+需要 Node.js 22.18 或更高版本和 npm。项目使用 TypeScript、SVG 和 Vite。课程、图示和字体随网站一起提供，无需注册账号、配置后端或申请密钥。
+
+```sh
+npm ci
+npm run dev
+```
+
+打开 [127.0.0.1:4317](http://127.0.0.1:4317)。预览生产版时，先停止开发服务，再依次运行 `npm run build` 和 `npm run preview`。构建结果在 `dist/` 中。两种服务都只监听本机，使用同一个端口。
 
 ## 测试与贡献
 
@@ -97,3 +107,7 @@ macOS 或 Linux 上如果已有 Chrome，可直接运行 `PW_CHANNEL=chrome npm 
 ## 许可证
 
 [MIT](LICENSE) © 2026 MathPlayground contributors。随项目提供的 Manrope 字体遵循 [SIL Open Font License 1.1](public/Manrope-OFL.txt)。
+
+---
+
+[返回工具集](https://lttlin.github.io/zh/) · [图文指南](https://lttlin.github.io/zh/tools/proofkite/)

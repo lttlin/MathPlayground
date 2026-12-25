@@ -163,7 +163,7 @@ export function illustration(lab: Lab, s: State, dark: boolean, css: string, vie
     </style>
     <rect width="1280" height="720" fill="var(--paper)"/>
     ${text(42, 69, t(`${lab}Title`), 36)}
-    ${text(1236, 65, 'MathPlayground', 23, 'accent', 'end')}
+    ${text(1236, 65, 'ProofKite', 23, 'accent', 'end')}
     ${illustrationPlot(lab, s, viewport)}
     ${readings[lab](s)}
   </svg>`

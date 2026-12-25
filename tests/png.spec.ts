@@ -17,7 +17,7 @@ async function save(page: Page, info: TestInfo, name: string, touch = false) {
   if (touch) await download(page).tap()
   else await download(page).click()
   const file = await pending
-  expect(file.suggestedFilename()).toMatch(/^MathPlayground-[a-zA-Z-]+\.png$/)
+  expect(file.suggestedFilename()).toMatch(/^ProofKite-[a-zA-Z-]+\.png$/)
   const path = info.outputPath(name + '.png')
   await file.saveAs(path)
   const bytes = await readFile(path)
@@ -240,7 +240,7 @@ test('a PNG encoding failure offers a localized retry and never exposes a stale 
   await page.locator('#png-retry').press('Enter')
   await expect(preview(page)).toBeVisible()
   await expect(download(page)).toBeFocused()
-  await expect(download(page)).toHaveAttribute('download', 'MathPlayground-geometry-ja.png')
+  await expect(download(page)).toHaveAttribute('download', 'ProofKite-geometry-ja.png')
 })
 
 test.describe('small touchscreens', () => {
@@ -296,12 +296,12 @@ test('a browser language change rebuilds the preview and retains the full-diagra
   await expect(page.locator('#png-fit')).toBeChecked()
   await expect(page.locator('#png-fit')).toBeFocused()
   await expect(preview(page)).toHaveAttribute('alt', messages['zh-Hant'].calculusTitle!)
-  await expect(download(page)).toHaveAttribute('download', 'MathPlayground-calculus-absolute-zh-Hant.png')
+  await expect(download(page)).toHaveAttribute('download', 'ProofKite-calculus-absolute-zh-Hant.png')
   await expect(download(page)).toHaveAttribute('href', /^blob:/)
   await page.keyboard.press('Tab')
   await expect(download(page)).toBeFocused()
   await change('es')
-  await expect(download(page)).toHaveAttribute('download', 'MathPlayground-calculus-absolute-es.png')
+  await expect(download(page)).toHaveAttribute('download', 'ProofKite-calculus-absolute-es.png')
   await expect(download(page)).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(action(page, 'export')).toBeFocused()

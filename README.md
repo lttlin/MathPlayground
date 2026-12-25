@@ -1,23 +1,22 @@
-# MathPlayground
-
-**[Live demo ↗](https://lttlin.github.io/MathPlayground/)** · [Quick guide](https://lttlin.github.io/tools/mathplayground/) · [All tools](https://lttlin.github.io/)
+# ProofKite
 
 [简体中文](README.zh-CN.md) · English
 
-An interactive math lab for exploring what changes and what stays constant. Drag a vertex, move a vector or bring two points together. The diagram and calculations update together. The three labs include derivations and eleven graded questions with explanations.
+## 9 + 16 = 25. What changes if you drag one corner?
+
+**[Drag the triangle ↗](https://lttlin.github.io/ProofKite/)**
+
+Pin the **3–4–5** triangle. Make the shorter leg one unit longer. Before looking at the readout, predict the area of the square on the hypotenuse.
+
+<details><summary>Check the prediction</summary>
+
+Both legs now measure 4. The two smaller squares contribute 16 each, so the third square has area **32**. Its side measures √32.
+
+</details>
+
+The other two labs ask what a matrix does to a unit square and what happens to a secant as its two points meet.
 
 ![A 3–4–5 triangle with squares of area 9, 16 and 25](docs/preview.png)
-
-## Run locally
-
-Use Node.js 22.18+ and npm. The app uses TypeScript, SVG and Vite. All lessons, diagrams and fonts are served locally. No account, server API or key is required.
-
-```sh
-npm ci
-npm run dev
-```
-
-Open [127.0.0.1:4317](http://127.0.0.1:4317). To try the production build, stop the development server, run `npm run build` and then `npm run preview`. The static output is in `dist/`. Both servers bind to loopback and use the same port.
 
 ## Three things to try
 
@@ -75,6 +74,17 @@ English, 简体中文, 繁體中文, 日本語, 한국어 and Español are avail
 
 Language and theme choices are saved in local storage when available. Changing the language keeps the active diagram, parameters and practice progress. Select **Follow browser** to remove the saved language and follow browser changes again. Your theme stays as you set it. Reloading starts fresh exercises. The app has no analytics or remote data store.
 
+## Run all three labs locally
+
+Use Node.js 22.18+ and npm. The app uses TypeScript, SVG and Vite. All lessons, diagrams and fonts are served locally. No account, server API or key is required.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [127.0.0.1:4317](http://127.0.0.1:4317). To try the production build, stop the development server, run `npm run build` and then `npm run preview`. The static output is in `dist/`. Both servers bind to loopback and use the same port.
+
 ## Test and contribute
 
 ```sh
@@ -97,3 +107,7 @@ The first release uses integer legs from 1 to 8 and matrix entries from −2 to 
 ## License
 
 [MIT](LICENSE) © 2026 MathPlayground contributors. Manrope is bundled under the [SIL Open Font License 1.1](public/Manrope-OFL.txt).
+
+---
+
+[Field guide](https://lttlin.github.io/tools/proofkite/) · [Other projects](https://lttlin.github.io/)

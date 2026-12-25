@@ -98,7 +98,7 @@ root.dataset.theme = saved('theme') === 'dark' ? 'dark' : 'light'
 function header() {
   const dark = root.dataset.theme === 'dark'
   return `<header><div class="top wrap">
-    <div class="brand"><img src="./mark.svg" alt="">MathPlayground</div>
+    <div class="brand"><img src="./mark.svg" alt="">ProofKite</div>
     <nav aria-label="${t('experiments')}">${labs.map((id) => `<button data-act="lab" data-lab="${id}" aria-pressed="${id === lab}">${icon(id)}${t(id)}</button>`).join('')}</nav>
     <div class="prefs"><label class="locale">${icon('globe', 19)}<span>${languages[locale]}</span>${icon('down', 15)}
       <select aria-label="${t('language')}" id="language">
@@ -118,7 +118,7 @@ function render() {
   root.lang = locale
   root.classList.toggle('expanded', expanded)
   const title = t(`${lab}Title`)
-  document.title = title + ' · MathPlayground'
+  document.title = title + ' · ProofKite'
   const first: Key = lab === 'geometry' ? 'lengths' : lab === 'algebra' ? 'matrix' : 'points'
   const second: Key = lab === 'geometry' ? 'equation' : lab === 'algebra' ? 'det' : 'slopes'
   const puzzle = lab === 'geometry' && s.rearranging

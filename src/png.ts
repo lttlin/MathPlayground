@@ -62,7 +62,7 @@ export function previewPng(
   const download = dialog.querySelector<HTMLAnchorElement>('#png-download')!
   const fit = dialog.querySelector<HTMLInputElement>('#png-fit')
   const variant = lab === 'geometry' && s.rearranging ? '-puzzle' : lab === 'calculus' ? '-' + s.curve : ''
-  download.download = `MathPlayground-${lab}${variant}-${locale}.png`
+  download.download = `ProofKite-${lab}${variant}-${locale}.png`
   preview.alt = t(`${lab}Title`)
 
   async function prepare() {
