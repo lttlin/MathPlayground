@@ -6,8 +6,9 @@ import { position, type Diagram } from './plot.ts'
 
 // A 16:9 slide. Coordinates are logical units, independent of device pixel ratio.
 export const resolution = { width: 2560, height: 1440 }
-const plot = { width: 760, height: 572 }
 type Viewport = { width: number; height: number }
+export type Snapshot = { state: State; viewport: Viewport }
+const plot = { x: 40, y: 108, width: 760, height: 572, id: 'single', puzzleZoom: 1.18 }
 const left = 844,
   right = 1228
 const escape = (value: string) =>
@@ -53,15 +54,19 @@ function geometryNotes(s: State) {
   return out
 }
 
+function matrixImage(s: State, determinant: number) {
+  if (determinant !== 0) return determinant > 0 ? 'positive' : 'negative'
+  return s.matrix.every((n) => n === 0) ? 'toPoint' : 'toLine'
+}
+
 function algebraNotes(s: State) {
   const [a, b, c, d] = s.matrix
   const determinant = det(s.matrix)
-  const collapsed = s.matrix.every((n) => n === 0) ? 'toPoint' : 'toLine'
-  const sign = determinant === 0 ? collapsed : determinant > 0 ? 'positive' : 'negative'
+  const sign = matrixImage(s, determinant)
   const swatch =
     determinant !== 0
       ? '<rect x="1068" y="302" width="18" height="18" class="parallelogram"/>'
-      : collapsed === 'toPoint'
+      : sign === 'toPoint'
         ? '<circle cx="1077" cy="311" r="6" fill="#5581ff"/>'
         : '<path d="M1068 316l18-10" class="collapsed"/>'
   return (
@@ -127,44 +132,132 @@ function points(lab: Lab, data: Diagram) {
     .join('')
 }
 
-function illustrationPlot(lab: Lab, s: State, viewport?: Viewport) {
+function illustrationPlot(lab: Lab, s: State, viewport?: Viewport, frame = plot) {
   // A cropped view keeps the original viewport's aspect and exact pixel-space pan.
   // With no crop, draw fresh vectors at slide scale even on a small phone.
-  const { width, height } = viewport ?? plot
-  const scale = Math.min(plot.width / width, plot.height / height)
+  // A 760-unit canvas also keeps the puzzle centered without mobile toolbar space.
+  const { width, height } = viewport ?? { width: 760, height: (frame.height * 760) / frame.width }
+  const scale = Math.min(frame.width / width, frame.height / height)
   const cropped = { zoom: s.zoom, panX: s.panX, panY: s.panY }
-  const fit = { zoom: lab === 'geometry' && s.rearranging ? 1.18 : 1 }
+  const fit = { zoom: lab === 'geometry' && s.rearranging ? frame.puzzleZoom : 1 }
   const data = diagram(lab, s, { width, height, grid: s.grid, ...(viewport ? cropped : fit) })
-  const x = 40 + (plot.width - width * scale) / 2,
-    y = 108 + (plot.height - height * scale) / 2
+  const x = frame.x + (frame.width - width * scale) / 2,
+    y = frame.y + (frame.height - height * scale) / 2
   const dots = lab === 'geometry' && s.grid
+  const bounds = `x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}" rx="20"`
+  const singular = lab === 'algebra' && det(s.matrix) === 0
   return `<defs>
-    <clipPath id="frame"><rect x="40" y="108" width="${plot.width}" height="${plot.height}" rx="20"/></clipPath>
-    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.15" fill="var(--dot)"/></pattern>
+    <clipPath id="frame-${frame.id}"><rect ${bounds}/></clipPath>
+    <pattern id="dots-${frame.id}" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.15" fill="var(--dot)"/></pattern>
     </defs>
-    <g clip-path="url(#frame)">
+    <g clip-path="url(#frame-${frame.id})">
       <rect width="1280" height="720" fill="var(--plot)"/>
-      ${dots ? '<rect width="1280" height="720" fill="url(#dots)"/>' : ''}
-      <svg id="drawing" x="${x}" y="${y}" width="${width * scale}" height="${height * scale}" viewBox="0 0 ${width} ${height}" overflow="hidden">
+      ${dots ? `<rect width="1280" height="720" fill="url(#dots-${frame.id})"/>` : ''}
+      <svg id="${frame.id}" ${singular ? 'class="singular"' : ''} x="${x}" y="${y}" width="${width * scale}" height="${height * scale}" viewBox="0 0 ${width} ${height}" overflow="hidden">
         ${data.svg}${points(lab, data)}
       </svg>
     </g>
-    <rect x="40" y="108" width="${plot.width}" height="${plot.height}" rx="20" stroke="var(--border)" stroke-width="2" fill="none"/>`
+    <rect ${bounds} stroke="var(--border)" stroke-width="2" fill="none"/>`
 }
 
-// Only a lab, its numeric state, the built-in palette and locale enter the file.
-// Never serialize page DOM, links, share codes, form values or quiz state.
-export function illustration(lab: Lab, s: State, dark: boolean, css: string, viewport?: Viewport) {
-  const readings = { geometry: geometryNotes, algebra: algebraNotes, calculus: calculusNotes }
+// Only draw from lab data. Never copy page markup, addresses or form values.
+function slide(lab: Lab, dark: boolean, css: string, plots: string, notes: string, titleY: number) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${resolution.width}" height="${resolution.height}" viewBox="0 0 1280 720" lang="${locale}" data-theme="${dark ? 'dark' : 'light'}" font-family="Arial, sans-serif">
     <style>${css}
       #drawing .collapsed { opacity: 0.45; }
-      ${lab === 'algebra' && det(s.matrix) === 0 ? '#drawing .parallelogram { stroke-width: 5; }' : ''}
+      #drawing .singular .parallelogram { stroke-width: 5; }
     </style>
     <rect width="1280" height="720" fill="var(--paper)"/>
-    ${text(42, 69, t(`${lab}Title`), 36)}
-    ${text(1236, 65, 'ProofKite', 23, 'accent', 'end')}
-    ${illustrationPlot(lab, s, viewport)}
-    ${readings[lab](s)}
+    ${text(42, titleY, t(`${lab}Title`), 36)}
+    ${text(1236, titleY - 4, 'ProofKite', 23, 'accent', 'end')}
+    <g id="drawing">${plots}</g>
+    ${notes}
   </svg>`
+}
+
+export function illustration(lab: Lab, s: State, dark: boolean, css: string, viewport?: Viewport) {
+  const readings = { geometry: geometryNotes, algebra: algebraNotes, calculus: calculusNotes }
+  return slide(lab, dark, css, illustrationPlot(lab, s, viewport), readings[lab](s), 69)
+}
+
+// Two equal panels on one classroom slide. Keep annotations outside each clip,
+// so even a close crop leaves the parameters and measurements readable.
+const panel = { width: 584, height: 398, y: 124, puzzleZoom: 1.28 }
+function comparisonNotes(lab: Lab, s: State, side: 'reference' | 'current', x: number, cropped: boolean) {
+  const center = (offset: number, y: number, value: string, size: number, color = 'ink') =>
+    text(x + offset, y, value, size, color, 'middle')
+  const zoom = cropped ? `  ·  ${fmt(100 * s.zoom)}%` : ''
+  const heading = (detail: string) =>
+    text(x + 4, 104, t(side) + zoom, 24, side === 'current' ? 'accent' : 'ink') +
+    text(x + panel.width - 4, 104, detail, 19, 'muted', 'end')
+  const band = `<rect x="${x}" y="585" width="${panel.width}" height="82" rx="14" fill="var(--wash)"/>`
+  if (lab === 'geometry') {
+    const { a, b } = s
+    const { a2, b2, c, c2 } = triangle(a, b)
+    const mode = s.rearranging ? `${t('rearrange')} · ${fmt(s.progress * 100)}%` : t('squares')
+    return (
+      heading(mode) +
+      center(96, 561, `a = ${a}`, 24) +
+      center(270, 561, `b = ${b}`, 24) +
+      center(461, 561, `c ${relation(rounded(c))} ${fmt(c)}`, 24) +
+      band +
+      center(292, 618, 'a² + b² = c²', 22, 'muted') +
+      center(292, 652, `${a2} + ${b2} = ${c2}`, 30, 'accent') +
+      (s.rearranging ? center(292, 696, `${t('gap')} = ${c2}`, 19, 'muted') : '')
+    )
+  }
+  if (lab === 'algebra') {
+    const [a, b, c, d] = s.matrix
+    const n = det(s.matrix)
+    return (
+      heading(t(matrixImage(s, n))) +
+      center(146, 561, point('u', [a, c]), 23) +
+      center(438, 561, point('v', [b, d]), 23) +
+      band +
+      center(146, 618, t('det'), 19, 'muted') +
+      center(438, 618, t('area'), 19, 'muted') +
+      center(146, 652, `det A = ${fmt(n)}`, 26, 'accent') +
+      center(438, 652, `|det A| = ${fmt(Math.abs(n))}`, 26, 'accent')
+    )
+  }
+  const { x: base, h, curve } = s
+  const { secant, tangent } = derivative(base, h, curve)
+  function slope(name: 'secant' | 'tangent', value: number | null, offset: number) {
+    const sample = value === null ? '' : `<path d="M${x + offset - 19} 586h38" class="${name}"/>`
+    return (
+      sample +
+      center(offset, 618, t(name), 19, 'muted') +
+      center(offset, 652, formatSlope(value), value === null ? 22 : 26, 'accent')
+    )
+  }
+  return (
+    heading('y = ' + curves[curve]) +
+    center(146, 561, `x = ${fmt(base)}`, 23) +
+    center(438, 561, `h = ${fmt(h)}`, 23) +
+    band +
+    slope('secant', secant, 146) +
+    slope('tangent', tangent, 438) +
+    (tangent === null ? center(292, 696, t('cornerSlopes'), 19, 'muted') : '')
+  )
+}
+
+export function comparisonIllustration(
+  lab: Lab,
+  reference: Snapshot,
+  current: Snapshot,
+  dark: boolean,
+  css: string,
+  fit = false,
+) {
+  const sides = { reference, current }
+  let plots = ''
+  let notes = '<path d="M40 70H1240" stroke="var(--border)" stroke-width="2"/>'
+  for (const id of ['reference', 'current'] as const) {
+    const { state, viewport } = sides[id]
+    const x = id === 'reference' ? 40 : 656
+    const cropped = !fit && state.zoom !== 1
+    plots += illustrationPlot(lab, state, cropped ? viewport : undefined, { ...panel, x, id })
+    notes += comparisonNotes(lab, state, id, x, cropped)
+  }
+  return slide(lab, dark, css, plots, notes, 52)
 }

@@ -1,4 +1,10 @@
 {
+  "pngMode": "PNG 匯出內容",
+  "pngSingle": "僅目前圖形",
+  "pngCompare": "匯出比較圖",
+  "pngPinHint": "先固定參考，即可將兩張圖一起匯出。",
+  "pngFitBoth": "兩張圖都顯示完整圖形",
+  "pngCompareAlt": "{title}。左圖為固定參考，右圖為目前的實驗。",
   "pin": "固定參考",
   "compare": "對照",
   "current": "目前值",

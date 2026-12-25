@@ -1179,6 +1179,52 @@ dialog .buttons {
 dialog:has(.png-frame) {
   max-width: min(850px, 94vw);
 }
+.png-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 4px;
+  min-width: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.png-modes label {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 40px;
+  cursor: pointer;
+}
+.png-modes label:has(:checked) {
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--accent);
+}
+.png-modes input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.png-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  margin-top: 10px;
+}
+.png-hint svg {
+  color: var(--accent);
+}
 .png-frame {
   aspect-ratio: 16 / 9;
   margin: 20px 0 14px;
@@ -1199,6 +1245,7 @@ dialog:has(.png-frame) {
 }
 #png-status:empty,
 .png-frame [hidden],
+.png-actions label[hidden],
 #png-download[hidden],
 #png-retry[hidden] {
   display: none;
@@ -1225,6 +1272,7 @@ dialog:has(.png-frame) {
 }
 .png-actions input {
   accent-color: var(--accent);
+  flex: none;
   width: 18px;
   height: 18px;
   margin: 0;
@@ -1266,6 +1314,42 @@ dialog:has(.png-frame) {
   }
   dialog:has(.png-frame) h2 {
     font-size: 20px;
+  }
+  .png-modes label {
+    font-size: 13px;
+    padding-inline: 5px;
+    gap: 5px;
+  }
+  .png-frame {
+    margin-block: 12px;
+  }
+}
+@media (max-height: 760px) {
+  dialog:has(.png-frame) {
+    padding-block: 18px;
+  }
+  .png-frame {
+    margin-block: 10px;
+  }
+  .png-actions,
+  .png-modes {
+    margin-top: 10px;
+  }
+  .png-info,
+  .png-hint {
+    line-height: 1.4;
+  }
+}
+@media (max-width: 620px) and (max-height: 620px) {
+  dialog:has(.png-frame) {
+    padding: 14px;
+  }
+  .png-actions {
+    gap: 8px;
+  }
+  .png-info,
+  .png-hint {
+    font-size: 13px;
   }
 }
 @media (max-width: 380px) {

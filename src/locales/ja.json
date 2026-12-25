@@ -1,4 +1,10 @@
 {
+  "pngMode": "PNG の内容",
+  "pngSingle": "現在の図のみ",
+  "pngCompare": "比較図を書き出す",
+  "pngPinHint": "基準を設定すると、2 つの図をまとめて書き出せます。",
+  "pngFitBoth": "両方の図を全体表示",
+  "pngCompareAlt": "{title}。左が基準の図、右が現在の実験の図です。",
   "pin": "基準に設定",
   "compare": "比較",
   "current": "現在の値",

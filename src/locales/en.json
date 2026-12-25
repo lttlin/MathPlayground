@@ -1,4 +1,10 @@
 {
+  "pngMode": "PNG content",
+  "pngSingle": "Current only",
+  "pngCompare": "Comparison",
+  "pngPinHint": "Pin a reference to export both diagrams together.",
+  "pngFitBoth": "Show both diagrams in full",
+  "pngCompareAlt": "{title}. Reference on the left, current experiment on the right.",
   "pin": "Pin reference",
   "compare": "Compare",
   "current": "Current",

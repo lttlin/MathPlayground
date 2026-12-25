@@ -1,4 +1,10 @@
 {
+  "pngMode": "Contenido del PNG",
+  "pngSingle": "Solo el actual",
+  "pngCompare": "Comparación",
+  "pngPinHint": "Fija una referencia para exportar ambos diagramas juntos.",
+  "pngFitBoth": "Mostrar ambos diagramas completos",
+  "pngCompareAlt": "{title}. Referencia a la izquierda y experimento actual a la derecha.",
   "pin": "Fijar referencia",
   "compare": "Comparar",
   "current": "Actual",

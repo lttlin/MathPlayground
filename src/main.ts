@@ -7,6 +7,7 @@ import { presets } from './labs/algebra.ts'
 import { diagram } from './diagram.ts'
 import { comparison, updateComparison } from './comparison.ts'
 import { pngPanel, previewPng, releasePreview } from './png.ts'
+import type { Snapshot } from './illustration.ts'
 import {
   controls,
   curvePicker,
@@ -19,7 +20,6 @@ import {
   tool,
   toolbar,
   type Param,
-  type State,
 } from './panels.ts'
 import { freshQuiz, practice, submit } from './practice.ts'
 import { experimentCode, readExperiment, type Experiment } from './experiment.ts'
@@ -27,8 +27,8 @@ import { experimentCode, readExperiment, type Experiment } from './experiment.ts
 const $ = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
 const labs: Lab[] = ['geometry', 'algebra', 'calculus']
 const states = { geometry: initial(), algebra: initial(), calculus: initial() }
-// Private, page-lifetime snapshots. The code and PNG paths only receive the live state.
-const references: Partial<Record<Lab, State>> = {}
+// Page-lifetime snapshots. Only an explicit comparison export includes one.
+const references: Partial<Record<Lab, Snapshot>> = {}
 const quizzes = { geometry: freshQuiz(), algebra: freshQuiz(), calculus: freshQuiz() }
 const app = $('#app')
 const dialog = $<HTMLDialogElement>('dialog')
@@ -39,6 +39,10 @@ let unit = 1
 let drawnWidth = 0,
   drawnHeight = 0
 let expanded = false
+const snapshot = (): Snapshot => ({
+  state: structuredClone(s),
+  viewport: { width: drawnWidth, height: drawnHeight },
+})
 let anim = 0
 let modal: 'proof' | 'practice' | 'share' | 'export' = 'proof'
 let drag: { pointer: number; id: string; x: number; y: number; unit: number; start: typeof s } | null = null
@@ -70,10 +74,11 @@ function refreshLanguage() {
   const active = document.activeElement as HTMLElement
   const index = controls().indexOf(active)
   const fit = dialog.open && modal === 'export' && $<HTMLInputElement>('#png-fit')?.checked
+  const compare = dialog.open && modal === 'export' && $<HTMLInputElement>('#png-compare')?.checked
   const code = dialog.open && modal === 'share' ? $<HTMLInputElement>('#experiment') : null
   setLocale(next)
   render()
-  if (dialog.open) openDialog(fit)
+  if (dialog.open) openDialog(fit, compare)
   if (code) {
     const input = $<HTMLInputElement>('#experiment')
     input.value = code.value
@@ -132,7 +137,7 @@ function render() {
       <div class="buttons">${reference ? '' : pinButton}${expanded ? '' : exportButton}${tool('share', 'link', t('share'))}<button class="action" data-act="reset">${icon('reset', 18)}${t('reset')}</button>
       <button class="action primary" data-act="practice">${icon('practice', 18)}${t('practice')}</button></div>
     </div>
-    ${reference && !expanded ? comparison(lab, reference) : ''}
+    ${reference && !expanded ? comparison(lab, reference.state) : ''}
     <div class="workspace">
       <section id="stage" class="card ${lab}" aria-label="${title}">
         <div id="plot"><svg id="drawing" role="img"></svg><div id="handles"></div></div>
@@ -317,13 +322,13 @@ dialog.addEventListener('close', () => {
   }
 })
 
-function openDialog(fit = false) {
+function openDialog(fit = false, compare = false) {
   releasePreview()
   dialog.setAttribute('aria-labelledby', 'dialog-title')
   dialog.innerHTML =
     tool('close', 'close', t('close')) +
     (modal === 'export'
-      ? pngPanel(s.zoom !== 1)
+      ? pngPanel(s.zoom !== 1, references[lab])
       : modal === 'share'
         ? sharePanel()
         : modal === 'practice'
@@ -332,8 +337,9 @@ function openDialog(fit = false) {
   if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
   if (modal === 'export') {
-    if (fit && s.zoom !== 1) $<HTMLInputElement>('#png-fit').checked = true
-    previewPng(dialog, lab, s, root.dataset.theme === 'dark', { width: drawnWidth, height: drawnHeight })
+    if (fit) $<HTMLInputElement>('#png-fit').checked = true
+    if (compare) $<HTMLInputElement>('#png-compare').checked = true
+    previewPng(dialog, lab, snapshot(), root.dataset.theme === 'dark', references[lab])
     return
   }
   if (modal === 'share') {
@@ -441,8 +447,8 @@ document.addEventListener('click', (e) => {
       if (act === 'clear') delete references[lab]
       else if (act === 'restore') {
         const reference = references[lab]
-        if (reference) Object.assign(s, structuredClone(reference))
-      } else references[lab] = structuredClone(s)
+        if (reference) Object.assign(s, structuredClone(reference.state))
+      } else references[lab] = snapshot()
       render()
       const next = act === 'pin' ? 'restore' : act === 'clear' ? 'pin' : act
       $(`[data-act="${next}"]`).focus({ preventScroll: e.detail !== 0 })

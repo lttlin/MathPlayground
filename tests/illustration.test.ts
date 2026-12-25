@@ -1,13 +1,107 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { illustration } from '../src/illustration.ts'
+import { comparisonIllustration, illustration, type Snapshot } from '../src/illustration.ts'
 import { diagram } from '../src/diagram.ts'
 import { initial } from '../src/panels.ts'
 import { messages, languages, setLocale, t, type Locale } from '../src/i18n.ts'
 import { det, type Matrix } from '../src/math.ts'
 
 const css = readFileSync(new URL('../src/diagram.css', import.meta.url), 'utf8')
+
+function shot(values: Partial<Snapshot['state']>, width = 820, height = 600): Snapshot {
+  return { state: { ...initial(), ...values }, viewport: { width, height } }
+}
+
+function side(svg: string, name: 'reference' | 'current') {
+  const start = svg.indexOf(`<svg id="${name}"`)
+  assert.ok(start >= 0)
+  return svg.slice(start, svg.indexOf('</svg>', start))
+}
+
+test('comparison renders two exact independent viewports and can fit both without changing either', () => {
+  const reference = shot(
+    { zoom: 1.9, panX: 60, panY: -51, grid: false, rearranging: true, progress: 0.35 },
+    290,
+    385,
+  )
+  const current = shot({ zoom: 1.4, panX: -120, panY: 40, a: 8, b: 1 }, 1260, 710)
+  const before = structuredClone({ reference, current })
+  const svg = comparisonIllustration('geometry', reference, current, false, css)
+  for (const name of ['reference', 'current'] as const) {
+    const { state, viewport } = before[name]
+    const { grid, zoom, panX, panY } = state
+    const expected = diagram('geometry', state, { ...viewport, grid, zoom, panX, panY })
+    assert.ok(side(svg, name).includes(expected.svg))
+  }
+  assert.match(svg, /9 \+ 16 = 25/)
+  assert.match(svg, /64 \+ 1 = 65/)
+  assert.match(svg, /Rearrange · 35%/)
+  assert.match(svg, /Uncovered area = 25/)
+  assert.match(svg, /url\(#dots-current\)/)
+  assert.doesNotMatch(svg, /url\(#dots-reference\)|scrub/)
+  const ids = [...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1])
+  assert.equal(new Set(ids).size, ids.length)
+  const fit = comparisonIllustration('geometry', reference, current, false, css, true)
+  assert.doesNotMatch(fit, /190%|140%|viewBox="0 0 (290|1260) /)
+  assert.match(fit, /Rearrange · 35%/)
+  assert.deepEqual({ reference, current }, before)
+})
+
+test('each panel uses its own matrix rank, direction, vectors and signed area', () => {
+  const line = shot({ matrix: [1, 2, 0.5, 1] })
+  const point = shot({ matrix: [0, 0, 0, 0] })
+  const reflection = shot({ matrix: [-1, 0, 0, 1] })
+  const singular = comparisonIllustration('algebra', line, point, true, css)
+  assert.match(singular, /The square maps to a line segment/)
+  assert.match(singular, /The square maps to a point/)
+  assert.match(singular, /u = \(1, 0.5\)/)
+  assert.match(singular, /v = \(2, 1\)/)
+  assert.match(side(singular, 'reference'), /class="vector [ab]"/)
+  assert.doesNotMatch(side(singular, 'current'), /class="vector [ab]"/)
+  const mixed = comparisonIllustration('algebra', line, reflection, true, css)
+  assert.match(side(mixed, 'reference'), /class="singular"/)
+  assert.doesNotMatch(side(mixed, 'current'), /singular|collapsed/)
+  assert.match(mixed, /det A = −1/)
+  assert.match(mixed, /\|det A\| = 1/)
+  assert.match(mixed, /Orientation reversed/)
+  assert.doesNotMatch(mixed, /Infinity|NaN/)
+})
+
+test('all locales distinguish the corner from a zero derivative and exclude unrelated data', () => {
+  const ref = shot({ curve: 'absolute', x: 0, h: 0 })
+  const current = shot({ curve: 'cubic', x: 0, h: 0.01 })
+  const extra = { name: 'EXAMPLE_NAME', answer: 'EXAMPLE_ANSWER', score: 'EXAMPLE_SCORE', address: '#mp1/' }
+  try {
+    for (const lang of Object.keys(languages) as Locale[]) {
+      setLocale(lang)
+      const svg = comparisonIllustration('calculus', ref, current, true, css)
+      assert.equal(
+        comparisonIllustration(
+          'calculus',
+          { ...ref, state: { ...ref.state, ...extra } },
+          { ...current, state: { ...current.state, ...extra } },
+          true,
+          css,
+        ),
+        svg,
+      )
+      assert.match(svg, /data-theme="dark"/)
+      for (const key of ['reference', 'current', 'cornerSlopes', 'secant', 'tangent'] as const)
+        assert.ok(svg.includes(t(key)), lang + ' ' + key)
+      assert.match(side(svg, 'reference'), /curve absolute/)
+      assert.doesNotMatch(side(svg, 'reference'), /class="(?:tangent|secant)"/)
+      assert.match(side(svg, 'current'), /curve cubic/)
+      assert.match(side(svg, 'current'), /class="tangent"/)
+      assert.match(side(svg, 'current'), /class="secant"/)
+      assert.equal(svg.split('>' + t('undefined') + '<').length - 1, 2)
+      assert.ok(svg.includes(lang === 'es' ? '≈ 0,000033' : '≈ 0.000033'))
+      assert.doesNotMatch(svg, /EXAMPLE_|#mp1|href=|<image|<foreignObject|<script|data-act|NaN|Infinity/)
+    }
+  } finally {
+    setLocale('en')
+  }
+})
 
 test('portable slide uses local vector primitives with no editor, links or quiz fields', () => {
   const s = {

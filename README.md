@@ -42,13 +42,17 @@ Choose **Pin reference** beside PNG (the pushpin on smaller screens). This pause
 
 **Restore** returns to the pinned parameters, puzzle position, grid and view. **Replace** pins the current state instead. **Clear** removes the reference and leaves the diagram as it is. Use **Tab** and **Enter** or **Space** to operate these buttons.
 
-Each lab keeps one reference in memory until you clear it or reload the page. You can reset, load another code, switch labs, change language or change theme without losing it. Codes and PNGs contain only the current experiment. References and practice answers stay private.
+Each lab keeps one reference in memory until you clear it or reload the page. You can reset, load another code, switch labs, change language or change theme without losing it. Codes always contain only the current experiment. A reference appears in a PNG only when you choose **Comparison**.
 
 ## Export a classroom diagram
 
 Choose **PNG** beside the chain icon, check the preview, then select **Download PNG**. On narrow screens and in the expanded view, use the download arrow. Opening the preview pauses a moving experiment at its current frame. If you changed the zoom, the preview keeps your view. Select **Show the full diagram** to fit the entire figure without moving the experiment.
 
-The 2560 × 1440 image uses the active language, theme and grid setting. Try exporting the same experiment twice to compare these cases on a slide.
+For a **side-by-side PNG**, pin a reference, change the experiment, then choose **PNG → Comparison → Download PNG**. The reference is on the left and the current experiment is on the right. Try pinning the corner of |x| at x = 0 and switching to x³/3 to compare an undefined tangent with a horizontal one.
+
+Each diagram keeps its own grid and zoomed view. If either was zoomed, select **Show both diagrams in full** to fit both in the export. This leaves both experiments unchanged. Each time you open the preview it starts with the current diagram alone. Use **Tab** and the arrow keys to switch modes.
+
+The 2560 × 1440 image uses the active language and theme. The single diagram includes these details.
 
 - **Geometry** shows lengths, square areas and the area equation. Midway through a rearrangement it also records the progress and uncovered area.
 - **Linear algebra** shows the two columns, signed determinant and area. A singular matrix sends the square to a segment or, for the zero matrix, a point.

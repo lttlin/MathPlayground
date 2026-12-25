@@ -1,4 +1,10 @@
 {
+  "pngMode": "PNG 导出内容",
+  "pngSingle": "仅当前图",
+  "pngCompare": "导出对比图",
+  "pngPinHint": "先固定参考，即可把两幅图一起导出。",
+  "pngFitBoth": "两幅图均显示完整图形",
+  "pngCompareAlt": "{title}。左图为固定参考，右图为当前实验。",
   "pin": "固定参考",
   "compare": "对照",
   "current": "当前值",

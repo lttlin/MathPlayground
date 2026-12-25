@@ -5,6 +5,7 @@ import { languages, messages, type Locale } from '../src/i18n.ts'
 const action = (page: Page, name: string) => page.locator(`[data-act="${name}"]`)
 const preview = (page: Page) => page.locator('#png-preview')
 const download = (page: Page) => page.locator('#png-download')
+const compare = (page: Page) => page.locator('#png-compare')
 
 async function openExport(page: Page) {
   await action(page, 'export').click()
@@ -219,6 +220,200 @@ test('current crop and full diagram preserve original zoom, pan, grid and keyboa
   await expect(action(page, 'grid')).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('#progress')).toHaveValue('0.5')
   expect(await page.locator('.piece0').getAttribute('points')).toBe(frame)
+})
+
+test('comparison is opt-in, uses the pinned crop and leaves both experiments untouched', async ({
+  page,
+}, info) => {
+  await page.goto('/#mp1/geometry/3/4/squares')
+  await openExport(page)
+  await expect(compare(page)).toHaveCount(0)
+  await expect(page.locator('.png-hint')).toHaveText(messages.en.pngPinHint!)
+  await page.keyboard.press('Escape')
+  await action(page, 'in').click()
+  await action(page, 'fit').press('ArrowRight')
+  const original = await page.locator('.tile.c').getAttribute('points')
+  await action(page, 'pin').click()
+  await page.goto('/#mp1/geometry/5/5/puzzle/0.5')
+  const piece = page.locator('.piece0')
+  await expect(piece).toBeVisible()
+  const current = await piece.getAttribute('points')
+  await action(page, 'export').press('Enter')
+  const single = page.locator('#png-single')
+  const fit = page.locator('#png-fit')
+  await expect(single).toBeChecked()
+  await expect(fit).toBeHidden()
+  await expect(preview(page)).toBeVisible()
+  const first = await save(page, info, 'puzzle-only')
+  await single.press('ArrowRight')
+  await expect(compare(page)).toBeChecked()
+  await expect(compare(page)).toBeFocused()
+  await expect(fit).toHaveAccessibleName(messages.en.pngFitBoth!)
+  await expect(preview(page)).toBeVisible()
+  await expect(download(page)).toHaveAttribute('download', 'ProofKite-geometry-comparison-en.png')
+  await expect(download(page)).toBeInViewport({ ratio: 1 })
+  const pair = await save(page, info, 'pair')
+  expect(first.equals(pair)).toBe(false)
+  await fit.press('Space')
+  await expect(preview(page)).toBeVisible()
+  const full = await save(page, info, 'pair-full')
+  expect(full.equals(pair)).toBe(false)
+  await compare(page).press('ArrowLeft')
+  await expect(fit).toBeHidden()
+  await expect(preview(page)).toBeVisible()
+  expect((await save(page, info, 'back-to-single')).equals(first)).toBe(true)
+  await compare(page).check()
+  await page.keyboard.press('Escape')
+  await expect(action(page, 'export')).toBeFocused()
+  await expect(piece).toHaveAttribute('points', current!)
+  await action(page, 'share').click()
+  await expect(page.locator('#experiment')).toHaveValue('#mp1/geometry/5/5/puzzle/0.5')
+  await page.keyboard.press('Escape')
+  await openExport(page)
+  await expect(single).toBeChecked()
+  await page.keyboard.press('Escape')
+  await action(page, 'restore').click()
+  await expect(page.locator('.tile.c')).toHaveAttribute('points', original!)
+  await action(page, 'clear').click()
+  await openExport(page)
+  await expect(compare(page)).toHaveCount(0)
+})
+
+test('comparison survives an encoding error and automatic language change, then stays in its own lab', async ({
+  page,
+}) => {
+  await page.goto('/#mp1/calculus/absolute/0/0')
+  await action(page, 'pin').click()
+  await page.locator('#curve').selectOption('cubic')
+  await action(page, 'in').click()
+  await action(page, 'expand').click()
+  await openExport(page)
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (callback) {
+      HTMLCanvasElement.prototype.toBlob = original
+      callback(null)
+    }
+  })
+  await compare(page).check()
+  await expect(page.locator('#png-status')).toHaveText(messages.en.pngFailed!)
+  await expect(download(page)).not.toHaveAttribute('href', /^blob:/)
+  await expect(preview(page)).toBeHidden()
+  await page.locator('#png-retry').press('Enter')
+  await expect(download(page)).toBeFocused()
+  await expect(download(page)).toHaveAttribute('download', 'ProofKite-calculus-comparison-en.png')
+  await page.locator('#png-fit').press('Space')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'languages', { get: () => ['zh-TW'] })
+    window.dispatchEvent(new Event('languagechange'))
+  })
+  await expect(page.locator('#png-fit')).toBeFocused()
+  await expect(page.locator('#png-fit')).toBeChecked()
+  await expect(compare(page)).toBeChecked()
+  await expect(compare(page)).toHaveAccessibleName(messages['zh-Hant'].pngCompare!)
+  await expect(download(page)).toHaveAttribute('download', 'ProofKite-calculus-comparison-zh-Hant.png')
+  await expect(download(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(action(page, 'export')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await page.locator('[data-lab=algebra]').click()
+  await openExport(page)
+  await expect(compare(page)).toHaveCount(0)
+})
+
+test('a slow comparison cannot replace a newer single image', async ({ page }) => {
+  await page.goto('/#mp1/algebra/0/0/0/0')
+  await action(page, 'pin').click()
+  await page.locator('[data-preset=collapse]').click()
+  await openExport(page)
+  await page.evaluate(() => {
+    const encode = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...args) {
+      HTMLCanvasElement.prototype.toBlob = encode
+      encode.call(
+        this,
+        (blob) => {
+          document.addEventListener('finish-pair', () => callback(blob), { once: true })
+          document.body.dataset.pair = 'pending'
+        },
+        ...args,
+      )
+    }
+  })
+  await compare(page).check()
+  await expect(page.locator('body')).toHaveAttribute('data-pair', 'pending')
+  await expect(download(page)).toBeHidden()
+  await page.locator('#png-single').check()
+  await expect(preview(page)).toBeVisible()
+  const url = await download(page).getAttribute('href')
+  await page.evaluate(() => document.dispatchEvent(new Event('finish-pair')))
+  await expect(preview(page)).toHaveAttribute('src', url!)
+  await expect(download(page)).toHaveAttribute('download', 'ProofKite-algebra-en.png')
+})
+
+test.describe('comparison on narrow touch screens', () => {
+  test.use({ hasTouch: true, isMobile: true })
+  const examples = [
+    ['geometry/3/4/squares', 'geometry/5/5/puzzle/0.5'],
+    ['calculus/absolute/0/0', 'calculus/cubic/0/0.01'],
+    ['algebra/1/2/0.5/1', 'algebra/0/0/0/0'],
+  ]
+  for (const [index, lang] of (Object.keys(languages) as Locale[]).entries()) {
+    test(lang + ' localized comparison preview and download', async ({ page }, info) => {
+      const [ref, now] = examples[index % examples.length]
+      const lab = ref.split('/')[0] as 'geometry' | 'algebra' | 'calculus'
+      const dict = messages[lang]
+      await page.setViewportSize(index % 2 ? { width: 320, height: 568 } : { width: 390, height: 660 })
+      await page.goto('/#mp1/' + ref)
+      await page.locator('#language').selectOption(lang)
+      if (index % 2) await action(page, 'theme').tap()
+      await action(page, 'in').tap()
+      await action(page, 'pin').tap()
+      await page.goto('/#mp1/' + now)
+      await expect(page.locator('#comparison .changed').first()).toBeVisible()
+      await action(page, 'export').tap()
+      await expect(page.locator('.png-modes')).toHaveAccessibleName(dict.pngMode!)
+      await expect(page.locator('#png-single')).toHaveAccessibleName(dict.pngSingle!)
+      await expect(compare(page)).toHaveAccessibleName(dict.pngCompare!)
+      await compare(page).tap()
+      await expect(page.locator('#png-fit')).toHaveAccessibleName(dict.pngFitBoth!)
+      await page.locator('#png-fit').tap()
+      await expect(preview(page)).toBeVisible()
+      await expect(preview(page)).toHaveAttribute(
+        'alt',
+        dict.pngCompareAlt!.replace('{title}', dict[`${lab}Title`]!),
+      )
+      await expect(download(page)).toHaveAttribute('download', `ProofKite-${lab}-comparison-${lang}.png`)
+      await expect(download(page)).toBeInViewport({ ratio: 1 })
+      expect(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+      await save(page, info, 'comparison-' + lang, true)
+      // Check real pixels from each half, excluding the heading and readouts.
+      const halves = await preview(page).evaluate(async (node: HTMLImageElement) => {
+        await node.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = 1280
+        canvas.height = 720
+        const ctx = canvas.getContext('2d')!
+        ctx.drawImage(node, 0, 0, 1280, 720)
+        return [50, 666].map((x) => {
+          const { data } = ctx.getImageData(x, 138, 560, 370)
+          let ink = 0
+          for (let i = 0; i < data.length; i += 4)
+            if (
+              Math.max(
+                Math.abs(data[i] - data[0]),
+                Math.abs(data[i + 1] - data[1]),
+                Math.abs(data[i + 2] - data[2]),
+              ) > 60
+            )
+              ink++
+          return ink
+        })
+      })
+      expect(Math.min(...halves)).toBeGreaterThan(300)
+      expect(halves[0]).not.toBe(halves[1])
+    })
+  }
 })
 
 test('a PNG encoding failure offers a localized retry and never exposes a stale download', async ({
