@@ -145,6 +145,37 @@ test('dark absolute-value corner, coincident points and cubic curve have the rig
   await save(page, info, 'cubic')
 })
 
+test('a private reference and a practice draft change neither the code nor a cropped PNG', async ({
+  page,
+}, info) => {
+  const current = '#mp1/calculus/absolute/0/-0.5'
+  await page.goto('/' + current)
+  await action(page, 'in').click()
+  await openExport(page)
+  const before = await save(page, info, 'current')
+  await page.keyboard.press('Escape')
+  await page.goto('/#mp1/calculus/cubic/1.5/0.25')
+  await expect(page.locator('#curve')).toHaveValue('cubic')
+  await action(page, 'pin').click()
+  await action(page, 'practice').click()
+  await page.locator('#answer').fill('321.123')
+  await page.keyboard.press('Escape')
+  await page.goto('/' + current)
+  await expect(page.locator('[data-metric=curve] [data-reference]')).toHaveText('x³/3')
+  await action(page, 'in').click()
+  await action(page, 'share').click()
+  await expect(page.locator('#experiment')).toHaveValue(current)
+  await page.keyboard.press('Escape')
+  await openExport(page)
+  const after = await save(page, info, 'with-reference')
+  expect(before.equals(after)).toBe(true)
+  await page.keyboard.press('Escape')
+  await action(page, 'restore').click()
+  await expect(page.locator('#curve')).toHaveValue('cubic')
+  await action(page, 'practice').click()
+  await expect(page.locator('#answer')).toHaveValue('321.123')
+})
+
 test('collapsed matrix and zero matrix stay visibly distinct', async ({ page }, info) => {
   await page.goto('/#mp1/algebra/1/2/0.5/1')
   await openExport(page)

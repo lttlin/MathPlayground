@@ -1,5 +1,5 @@
 import { icon, type Icon } from './icons.ts'
-import { t, fmt, type Key } from './i18n.ts'
+import { t, fmt, formatSlope, type Key } from './i18n.ts'
 import { curves, type Curve, derivative, det, triangle, type Lab, type Matrix } from './math.ts'
 import { presets } from './labs/algebra.ts'
 
@@ -113,7 +113,7 @@ export function reading(lab: Lab, s: State) {
     absolute: ['Δy / h', 'x / |x|'],
   }[s.curve]
   const slope = (key: Key, formula: string, value: number | null, color: string) =>
-    `<div class="row metric"><span>${t(key)} ${value === null ? '' : `<small>${formula}</small>`}</span><strong class="${color}">${value === null ? t('undefined') : fmt(value)}</strong></div>`
+    `<div class="row metric"><span>${t(key)} ${value === null ? '' : `<small>${formula}</small>`}</span><strong class="${color}">${formatSlope(value, false)}</strong></div>`
   return slope('secant', formulas[0], secant, 'b') + slope('tangent', formulas[1], tangent, 'a')
 }
 

@@ -5,6 +5,7 @@ import { icon } from './icons.ts'
 import { type Curve, snap, triangle, type Lab } from './math.ts'
 import { presets } from './labs/algebra.ts'
 import { diagram } from './diagram.ts'
+import { comparison, updateComparison } from './comparison.ts'
 import { pngPanel, previewPng, releasePreview } from './png.ts'
 import {
   controls,
@@ -18,6 +19,7 @@ import {
   tool,
   toolbar,
   type Param,
+  type State,
 } from './panels.ts'
 import { freshQuiz, practice, submit } from './practice.ts'
 import { experimentCode, readExperiment, type Experiment } from './experiment.ts'
@@ -25,6 +27,8 @@ import { experimentCode, readExperiment, type Experiment } from './experiment.ts
 const $ = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
 const labs: Lab[] = ['geometry', 'algebra', 'calculus']
 const states = { geometry: initial(), algebra: initial(), calculus: initial() }
+// Private, page-lifetime snapshots. The code and PNG paths only receive the live state.
+const references: Partial<Record<Lab, State>> = {}
 const quizzes = { geometry: freshQuiz(), algebra: freshQuiz(), calculus: freshQuiz() }
 const app = $('#app')
 const dialog = $<HTMLDialogElement>('dialog')
@@ -110,6 +114,7 @@ function header() {
 
 function render() {
   drag = null
+  $('#reference-status').textContent = ''
   root.lang = locale
   root.classList.toggle('expanded', expanded)
   const title = t(`${lab}Title`)
@@ -117,14 +122,17 @@ function render() {
   const first: Key = lab === 'geometry' ? 'lengths' : lab === 'algebra' ? 'matrix' : 'points'
   const second: Key = lab === 'geometry' ? 'equation' : lab === 'algebra' ? 'det' : 'slopes'
   const puzzle = lab === 'geometry' && s.rearranging
+  const reference = references[lab]
+  const pinButton = `<button class="action pin-button" data-act="pin" aria-label="${t('pin')}" title="${t('pin')}">${icon('pin', 18)}<span>${t('pin')}</span></button>`
   const exportButton = `<button class="action png-button" data-act="export" aria-label="${t('exportPng')}" title="${t('exportPng')}">${icon('download', 18)}<span>PNG</span></button>`
   app.innerHTML =
     header() +
     `<main class="wrap">
     <div class="lead"><div><h1>${title}</h1><p>${t(puzzle ? 'slide' : `${lab}Intro`)}</p></div>
-      <div class="buttons">${expanded ? '' : exportButton}${tool('share', 'link', t('share'))}<button class="action" data-act="reset">${icon('reset', 18)}${t('reset')}</button>
+      <div class="buttons">${reference ? '' : pinButton}${expanded ? '' : exportButton}${tool('share', 'link', t('share'))}<button class="action" data-act="reset">${icon('reset', 18)}${t('reset')}</button>
       <button class="action primary" data-act="practice">${icon('practice', 18)}${t('practice')}</button></div>
     </div>
+    ${reference && !expanded ? comparison(lab, reference) : ''}
     <div class="workspace">
       <section id="stage" class="card ${lab}" aria-label="${title}">
         <div id="plot"><svg id="drawing" role="img"></svg><div id="handles"></div></div>
@@ -237,6 +245,7 @@ function update() {
   }
   $('#reading').innerHTML = reading(lab, s)
   $('#why').textContent = t(insight(lab, s))
+  if (references[lab] && !expanded) updateComparison($('#comparison'), lab, s)
   draw()
 }
 // The first observation also fires after every panel rebuild. Preserve
@@ -425,6 +434,22 @@ document.addEventListener('click', (e) => {
     case 'reset':
       Object.assign(s, initial())
       break
+    case 'pin':
+    case 'replace':
+    case 'restore':
+    case 'clear': {
+      if (act === 'clear') delete references[lab]
+      else if (act === 'restore') {
+        const reference = references[lab]
+        if (reference) Object.assign(s, structuredClone(reference))
+      } else references[lab] = structuredClone(s)
+      render()
+      const next = act === 'pin' ? 'restore' : act === 'clear' ? 'pin' : act
+      $(`[data-act="${next}"]`).focus({ preventScroll: e.detail !== 0 })
+      const feedback = { pin: 'pinned', replace: 'replaced', restore: 'restored', clear: 'cleared' } as const
+      $('#reference-status').textContent = t(feedback[act])
+      return
+    }
     case 'expand':
       expanded = !expanded
       break
@@ -542,7 +567,11 @@ document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return
   const target = e.target as HTMLElement
   // A held key can follow focus into the dialog, the next question or back to the opener.
-  if (e.repeat && e.key === 'Enter' && (dialog.open || target.dataset.act === modal)) {
+  if (
+    e.repeat &&
+    e.key === 'Enter' &&
+    (dialog.open || target.dataset.act === modal || target.matches('#comparison button, [data-act=pin]'))
+  ) {
     e.preventDefault()
     return
   }

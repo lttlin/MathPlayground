@@ -1,5 +1,5 @@
 import { diagram } from './diagram.ts'
-import { fmt, locale, t } from './i18n.ts'
+import { fmt, formatSlope, locale, t } from './i18n.ts'
 import { curves, derivative, det, triangle, type Lab, type Point } from './math.ts'
 import type { State } from './panels.ts'
 import { position, type Diagram } from './plot.ts'
@@ -90,7 +90,7 @@ function calculusNotes(s: State) {
   const { p, q, secant, tangent } = derivative(x, h, curve)
   function slope(name: 'secant' | 'tangent', n: number | null, y: number) {
     const sample = n === null ? '' : `<path d="M${left} ${y - 7}h36" class="${name}"/>`
-    const reading = n === null ? t('undefined') : (rounded(n) ? '≈ ' : '') + fmt(n)
+    const reading = formatSlope(n)
     return (
       sample + text(left + 48, y, t(name), 21) + text(right, y, reading, n === null ? 21 : 26, 'ink', 'end')
     )

@@ -55,3 +55,12 @@ export function fmt(n: number, digits = 3) {
   const raw = String(+n.toFixed(digits)).replace('-', '−')
   return locale === 'es' ? raw.replace('.', ',') : raw
 }
+
+export function formatSlope(value: number | null, markRounding = true) {
+  if (value === null) return t('undefined')
+  // At x = 0 on the cubic, a small nonzero h can give a slope below 0.0005.
+  const tiny = value !== 0 && Math.abs(value) < 0.0005
+  const digits = tiny ? 6 : 3
+  const rounded = Math.abs(Number(value.toFixed(digits)) - value) > 1e-10
+  return (rounded && (tiny || markRounding) ? '≈ ' : '') + fmt(value, digits)
+}

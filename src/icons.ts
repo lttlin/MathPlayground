@@ -8,6 +8,9 @@ const paths = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   reset: '<path d="M3.5 11a8.5 8.5 0 1 1 2 7M3.5 5v6H9"/>',
+  pin: '<path d="M15 3l6 6-2.5.5-4 5 .5 3.5-9-9 3.5.5 5-4L15 3ZM10.5 13.5 3 21"/>',
+  replace: '<path d="M4 8h16l-4-4M20 16H4l4 4"/>',
+  restore: '<path d="M4 5v6h6M4 11a8 8 0 1 1 2 6M12 8v5l3 2"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   link: '<path d="m10 13 4-4m-5.5 1.5-2 2a4.25 4.25 0 0 0 6 6l2-2m1-3 2-2a4.25 4.25 0 0 0-6-6l-2 2"/>',
   practice:

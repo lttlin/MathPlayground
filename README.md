@@ -33,6 +33,18 @@ Use touch or a mouse to drag. Use **Tab** to reach a handle, then the arrow keys
 
 **Reset** restores the current diagram. **Practice** accepts signed decimal answers with a dot or comma. An empty or malformed answer can be edited before grading. Each numeric submission counts once. Close the dialog to explore further, then reopen it to resume. Choose **Try again** after the results to start over.
 
+## Compare two states
+
+Choose **Pin reference** beside PNG (the pushpin on smaller screens). This pauses a moving diagram. Change the experiment and look above the plot for highlighted values. On a narrow screen, read each row from **Current** to **Reference**.
+
+- Pin the 3–4 triangle, then increase a to 4. The area c² changes from 25 to 32 while b² stays at 16.
+- Pin **Reflect**, then choose **Collapse**. The determinant changes from −1 to 0 and the square flattens into a segment. A zero matrix gives a point.
+- Pin `#mp1/calculus/absolute/0/-0.5`, then set h to 0.5. The secant changes from −1 to 1. The tangent stays undefined on both sides of this comparison.
+
+**Restore** returns to the pinned parameters, puzzle position, grid and view. **Replace** pins the current state instead. **Clear** removes the reference and leaves the diagram as it is. Use **Tab** and **Enter** or **Space** to operate these buttons.
+
+Each lab keeps one reference in memory until you clear it or reload the page. You can reset, load another code, switch labs, change language or change theme without losing it. Codes and PNGs contain only the current experiment. References and practice answers stay private.
+
 ## Export a classroom diagram
 
 Choose **PNG** beside the chain icon, check the preview, then select **Download PNG**. On narrow screens and in the expanded view, use the download arrow. Opening the preview pauses a moving experiment at its current frame. If you changed the zoom, the preview keeps your view. Select **Show the full diagram** to fit the entire figure without moving the experiment.
@@ -80,7 +92,7 @@ With Chrome already installed, use `PW_CHANNEL=chrome npm run test:e2e` on macOS
 - [Export tests](tests/png.spec.ts) save real downloads to the ignored test output directory. They check image dimensions, colors, privacy, offline use, mobile layouts and error recovery. Run them alone with `npm run test:e2e -- tests/png.spec.ts`.
 - Browser tests use Chromium, including simulated touch input. Physical devices and other engines need separate checks.
 
-The first release uses integer legs from 1 to 8 and matrix entries from −2 to 2 in steps of 0.5. Calculus covers x², x³/3 and |x| with x and h in [−1.5, 1.5]. Displayed approximations use up to three decimal places.
+The first release uses integer legs from 1 to 8 and matrix entries from −2 to 2 in steps of 0.5. Calculus covers x², x³/3 and |x| with x and h in [−1.5, 1.5]. Approximations use up to three decimal places, or six for slopes that would otherwise round to zero.
 
 ## License
 
