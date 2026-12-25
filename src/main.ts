@@ -60,12 +60,33 @@ setLocale(currentLanguage())
 function refreshLanguage() {
   const next = currentLanguage()
   if (next === locale) return
+  // Translation replaces the controls in the same order, including repeated steppers.
+  const panel = dialog.open ? dialog : app
+  const controls = () => [...panel.querySelectorAll<HTMLElement>('button, input, select, a, [tabindex]')]
+  const active = document.activeElement as HTMLElement
+  const index = controls().indexOf(active)
   const fit = dialog.open && modal === 'export' && $<HTMLInputElement>('#png-fit')?.checked
-  const code = dialog.open && modal === 'share' ? $<HTMLInputElement>('#experiment').value : null
+  const code = dialog.open && modal === 'share' ? $<HTMLInputElement>('#experiment') : null
   setLocale(next)
   render()
   if (dialog.open) openDialog(fit)
-  if (code !== null) $<HTMLInputElement>('#experiment').value = code
+  if (code) {
+    const input = $<HTMLInputElement>('#experiment')
+    input.value = code.value
+    if (code.getAttribute('aria-invalid') === 'true') {
+      input.setAttribute('aria-invalid', 'true')
+      $('#code-status').textContent = t('invalidCode')
+    }
+  }
+  const replacement = controls()[index]
+  if (replacement?.hidden && modal === 'export') $('#png-status').focus()
+  else replacement?.focus({ preventScroll: !dialog.open })
+  if (active instanceof HTMLInputElement && active.type === 'text' && replacement instanceof HTMLInputElement)
+    replacement.setSelectionRange(
+      active.selectionStart,
+      active.selectionEnd,
+      active.selectionDirection ?? 'none',
+    )
 }
 window.addEventListener('languagechange', refreshLanguage)
 root.dataset.theme = saved('theme') === 'dark' ? 'dark' : 'light'
@@ -277,7 +298,11 @@ async function useCode(copy: boolean) {
 }
 
 dialog.addEventListener('close', () => {
-  if (!dialog.open && modal === 'export') {
+  if (dialog.open) return
+  // Native focus restoration cannot reach an opener replaced during a language change.
+  if (dialog.contains(document.activeElement) || document.activeElement === document.body)
+    $(`[data-act="${modal}"]`)?.focus({ preventScroll: true })
+  if (modal === 'export') {
     releasePreview()
     dialog.replaceChildren()
   }
@@ -362,7 +387,15 @@ document.addEventListener('input', (e) => {
     input.removeAttribute('aria-invalid')
     $('#code-status').textContent = ''
   }
-  if (input.id === 'answer') quizzes[lab].input = input.value
+  if (input.id === 'answer') {
+    const quiz = quizzes[lab]
+    quiz.input = input.value
+    if (quiz.result === 'blank' || quiz.result === 'invalid') {
+      quiz.result = null
+      input.setAttribute('aria-invalid', 'false')
+      $('#feedback').replaceChildren()
+    }
+  }
   if (input.type === 'range') {
     stop()
     s[input.id as Param] = input.valueAsNumber
@@ -442,6 +475,11 @@ document.addEventListener('click', (e) => {
     case 'proof':
     case 'practice':
       modal = act
+      if (drag) {
+        const plot = $('#plot')
+        if (plot.hasPointerCapture(drag.pointer)) plot.releasePointerCapture(drag.pointer)
+        drag = null
+      }
       update()
       openDialog()
       return
@@ -501,19 +539,27 @@ app.addEventListener('lostpointercapture', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.isComposing && (e.target as HTMLElement).id === 'experiment') {
+  if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return
+  const target = e.target as HTMLElement
+  // A held key can follow focus into the dialog, the next question or back to the opener.
+  if (e.repeat && e.key === 'Enter' && (dialog.open || target.dataset.act === modal)) {
     e.preventDefault()
-    void useCode(false)
     return
   }
-  if (e.key === 'Escape' && expanded && !dialog.open) {
+  if (dialog.open) {
+    if (e.key === 'Enter' && target.id === 'experiment') {
+      e.preventDefault()
+      void useCode(false)
+    }
+    return
+  }
+  if (e.key === 'Escape' && expanded && !e.repeat) {
     expanded = false
     render()
     $('[data-act=expand]').focus()
     return
   }
-  const target = e.target as HTMLElement
-  if (expanded && !dialog.open && e.key === 'Tab') {
+  if (expanded && e.key === 'Tab') {
     const buttons = $('#stage').querySelectorAll<HTMLElement>('button:enabled,input')
     const end = buttons.length - 1
     if (target === buttons[e.shiftKey ? 0 : end]) {

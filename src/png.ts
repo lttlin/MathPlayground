@@ -30,7 +30,7 @@ export function pngPanel(zoomed: boolean) {
   return `<h2 id="dialog-title">${t('exportPng')}</h2>
     <div class="png-frame">
       <img hidden id="png-preview" alt="">
-      <p role="status" id="png-status"></p>
+      <p role="status" id="png-status" tabindex="-1"></p>
     </div>
     <p class="png-info">${t('pngInfo')}</p>
     <div class="png-actions">
@@ -68,10 +68,11 @@ export function previewPng(
   async function prepare() {
     releasePreview()
     const id = generation
+    status.textContent = t('pngPending')
+    if (document.activeElement === retry) status.focus()
     download.hidden = retry.hidden = preview.hidden = true
     download.removeAttribute('href')
     preview.removeAttribute('src')
-    status.textContent = t('pngPending')
     try {
       const crop = fit && !fit.checked ? viewport : undefined
       const png = await rasterize(illustration(lab, s, dark, css, crop))
@@ -79,12 +80,14 @@ export function previewPng(
       if (id !== generation || !dialog.open) return
       fileUrl = URL.createObjectURL(png)
       preview.src = download.href = fileUrl
-      status.textContent = ''
       preview.hidden = download.hidden = false
+      if (document.activeElement === status) download.focus()
+      status.textContent = ''
     } catch {
       if (id !== generation || !dialog.open) return
       status.textContent = t('pngFailed')
       retry.hidden = false
+      if (document.activeElement === status) retry.focus()
     }
   }
   retry.onclick = prepare
