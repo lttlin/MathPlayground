@@ -299,6 +299,16 @@ h1 {
 .handle:focus-visible {
   z-index: 1;
 }
+/* Preserve both plotted centers, the full touch targets and the focus outline. */
+.close-points .handle.x:focus-visible {
+  z-index: auto;
+}
+.close-points .handle.h:before {
+  width: 8px;
+  height: 8px;
+  border-width: 1.5px;
+  box-shadow: none;
+}
 .expanded {
   overflow: hidden;
 }
@@ -677,6 +687,131 @@ input[type='range']::-moz-range-thumb {
 }
 #limit {
   margin-top: 18px;
+}
+/* Keep the calculus viewport stable as the table opens or its explanation changes. */
+@media (min-width: 781px) {
+  :root:not(.expanded) #stage.calculus {
+    position: sticky;
+    top: 14px;
+    align-self: start;
+  }
+}
+.quotients {
+  --inset: clamp(12px, 1.5vw, 20px);
+  font-size: 13px;
+  line-height: 1.5;
+}
+#quotient-toggle {
+  width: 100%;
+  min-height: 52px;
+  border-radius: inherit;
+  padding: 10px var(--inset);
+  justify-content: flex-start;
+  text-align: start;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+#quotient-toggle svg {
+  color: var(--accent);
+}
+#quotient-toggle svg:last-child {
+  margin-left: auto;
+}
+#quotient-toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+#quotient-panel {
+  padding: 0 var(--inset) var(--inset);
+}
+.sample-context,
+.sample-tools,
+.sample-tools [role='group'],
+.quotient-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.sample-context {
+  font-weight: 750;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+#sample-h {
+  color: var(--accent);
+}
+#sample-help {
+  margin: 4px 0 6px;
+  color: var(--muted);
+}
+#quotient-table {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0 5px;
+  text-align: center;
+}
+#quotient-table th:first-child {
+  width: 19%;
+}
+#quotient-table th {
+  padding: 0;
+}
+#quotient-table small,
+.quotient-formula small {
+  display: block;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 12px;
+}
+#quotient-table td {
+  padding: 0 3px;
+}
+#quotient-table button {
+  background: var(--info);
+  color: var(--accent);
+  border-radius: 9px;
+  width: 100%;
+  min-height: 40px;
+  overflow-wrap: anywhere;
+}
+#quotient-table button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--paper);
+}
+@media (hover: hover) {
+  #quotient-table button:hover {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+}
+.sample-tools {
+  margin-block: 6px 12px;
+  font-weight: 650;
+}
+.sample-tools button {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  min-height: 40px;
+  min-width: 40px;
+  gap: 4px;
+  padding-inline: 8px;
+}
+.sample-note {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.quotient-formula {
+  font-size: 14px;
+  font-weight: 750;
+}
+#sample-reason {
+  margin: 6px 0;
+}
+.sample-note p:last-child {
+  color: var(--muted);
 }
 .sr {
   position: absolute;

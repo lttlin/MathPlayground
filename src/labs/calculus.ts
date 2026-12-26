@@ -1,6 +1,6 @@
 import { add, curves, derivative, type Curve, type Point } from '../math.ts'
 import { t, fmt } from '../i18n.ts'
-import { line, label, plane, position, type Diagram, type Size } from '../plot.ts'
+import { line, label, plane, point, type Diagram, type Size } from '../plot.ts'
 
 export function calculus(size: Size, x: number, h: number, curve: Curve = 'square'): Diagram {
   const { width, height, zoom } = size
@@ -49,8 +49,8 @@ export function calculus(size: Size, x: number, h: number, curve: Curve = 'squar
     unit,
     desc: t('calculusDesc', {
       curve: curves[curve],
-      p: position(p),
-      q: position(q),
+      p: point('P', p),
+      q: point('Q', q),
       slope: tangent === null ? t('undefined') : fmt(tangent),
     }),
     handles: [

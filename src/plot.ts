@@ -1,7 +1,11 @@
 import { add, mul, type Point } from './math.ts'
-import { fmt, locale } from './i18n.ts'
+import { fmt, locale, rounded } from './i18n.ts'
 
 export type Handle = { id: string; point: Point; color: string; label: string }
+export function pointsOverlap([p, q]: Handle[]) {
+  return Math.hypot(p.point[0] - q.point[0], p.point[1] - q.point[1]) < 12
+}
+
 export type Diagram = { svg: string; overlay?: string; desc: string; handles: Handle[]; unit: number }
 export interface Size {
   width: number
@@ -16,7 +20,15 @@ export const polygon = (points: Point[], style: string) =>
   `<polygon points="${points.join(' ')}" class="${style}"/>`
 export const label = ([x, y]: Point, value: string, style = '', size = 14) =>
   `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${size}" class="${style}">${value}</text>`
-export const position = ([x, y]: Point) => `(${fmt(x)}${locale === 'es' ? '; ' : ', '}${fmt(y)})`
+export const position = ([x, y]: Point, yDigits = 3) =>
+  `(${fmt(x)}${locale === 'es' ? '; ' : ', '}${fmt(y, yDigits)})`
+
+export function point(name: string, p: Point) {
+  // A small nonzero ordinate can otherwise look like a horizontal secant.
+  const digits = Math.abs(p[1]) < 0.001 ? 9 : 3
+  const sign = rounded(p[0]) || rounded(p[1], digits) ? '≈' : '='
+  return `${name} ${sign} ${position(p, digits)}`
+}
 
 // Cartesian coordinates for both plots. Keep x and y at the same scale.
 export function plane(size: Size, center: Point, unit: number, showGrid = true) {

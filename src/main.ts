@@ -5,7 +5,9 @@ import { icon } from './icons.ts'
 import { type Curve, snap, triangle, type Lab } from './math.ts'
 import { presets } from './labs/algebra.ts'
 import { diagram } from './diagram.ts'
+import { pointsOverlap } from './plot.ts'
 import { comparison, updateComparison } from './comparison.ts'
+import { quotientPanel, sampleExample, sampleKey, updateQuotients } from './quotients.ts'
 import { pngPanel, previewPng, releasePreview } from './png.ts'
 import type { Snapshot } from './illustration.ts'
 import {
@@ -39,6 +41,7 @@ let unit = 1
 let drawnWidth = 0,
   drawnHeight = 0
 let expanded = false
+let quotientsOpen = false
 const snapshot = (): Snapshot => ({
   state: structuredClone(s),
   viewport: { width: drawnWidth, height: drawnHeight },
@@ -149,6 +152,7 @@ function render() {
         ${tool('grid', 'grid', t('grid'))}
       </section>
       <aside>
+        ${lab === 'calculus' ? quotientPanel(quotientsOpen) : ''}
         <div class="inspector card">
           <section><h2>${icon('sliders')}${t(first)}${lab === 'calculus' ? curvePicker(s) : ''}</h2>${controls(lab)}</section>
           <section><h2>${icon('formula')}${t(second)}</h2><div id="reading" aria-live="polite"></div></section>
@@ -178,6 +182,7 @@ function draw() {
   const data = diagram(lab, s, view)
   unit = data.unit
   plot.classList.toggle('pannable', s.zoom > 1)
+  plot.classList.toggle('close-points', lab === 'calculus' && pointsOverlap(data.handles))
   stage.classList.toggle('dotted', lab === 'geometry' && s.grid)
   const drawing = $('#drawing')
   drawing.setAttribute('aria-label', data.desc)
@@ -247,6 +252,7 @@ function update() {
     })
   } else {
     $('#limit').textContent = t(s.h === 0 ? 'separate' : 'limit')
+    if (quotientsOpen) updateQuotients($('#quotient-panel'), s)
   }
   $('#reading').innerHTML = reading(lab, s)
   $('#why').textContent = t(insight(lab, s))
@@ -427,7 +433,7 @@ document.addEventListener('click', (e) => {
   if (!btn) return
   const { act, id, idx, preset } = btn.dataset
   const running = !!anim
-  if (!['grid', 'fit', 'in', 'out'].includes(act ?? '')) stop()
+  if (!['grid', 'fit', 'in', 'out', 'quotients'].includes(act ?? '')) stop()
   switch (act) {
     case 'lab':
       lab = btn.dataset.lab as Lab
@@ -439,6 +445,7 @@ document.addEventListener('click', (e) => {
       break
     case 'reset':
       Object.assign(s, initial())
+      if (lab === 'calculus') quotientsOpen = false
       break
     case 'pin':
     case 'replace':
@@ -471,6 +478,22 @@ document.addEventListener('click', (e) => {
       return
     case 'limit':
       animate('h', s.h === 0 ? 1 : 0)
+      return
+    case 'quotients':
+      quotientsOpen = !quotientsOpen
+      btn.setAttribute('aria-expanded', String(quotientsOpen))
+      $('#quotient-panel').hidden = !quotientsOpen
+      if (quotientsOpen) updateQuotients($('#quotient-panel'), s)
+      return
+    case 'sample':
+    case 'zero-h':
+      s.h = act === 'zero-h' ? 0 : Number(btn.dataset.h)
+      update()
+      return
+    case 'sample-example':
+      Object.assign(s, sampleExample(btn.dataset.curve as Curve))
+      render()
+      $(`[data-act=sample-example][data-curve="${s.curve}"]`).focus({ preventScroll: true })
       return
     case 'preset':
       s.matrix = [...presets[preset as keyof typeof presets]]
@@ -576,7 +599,9 @@ document.addEventListener('keydown', (e) => {
   if (
     e.repeat &&
     e.key === 'Enter' &&
-    (dialog.open || target.dataset.act === modal || target.matches('#comparison button, [data-act=pin]'))
+    (dialog.open ||
+      target.dataset.act === modal ||
+      target.matches('#comparison button, [data-act=pin], .quotients button'))
   ) {
     e.preventDefault()
     return
@@ -593,6 +618,23 @@ document.addEventListener('keydown', (e) => {
     render()
     $('[data-act=expand]').focus()
     return
+  }
+  if (e.key === 'Escape' && quotientsOpen && !e.repeat && target.closest('.quotients')) {
+    e.preventDefault()
+    const toggle = $('#quotient-toggle')
+    toggle.click()
+    toggle.focus()
+    return
+  }
+  if (target.dataset.act === 'sample') {
+    const next = sampleKey(Number(target.dataset.h), e.key)
+    if (next !== undefined) {
+      e.preventDefault()
+      const cell = $(`[data-act=sample][data-h="${next}"]`)
+      cell.focus()
+      cell.click()
+      return
+    }
   }
   if (expanded && e.key === 'Tab') {
     const buttons = $('#stage').querySelectorAll<HTMLElement>('button:enabled,input')

@@ -18,6 +18,13 @@ The other two labs ask what a matrix does to a unit square and what happens to a
 
 ![A 3–4–5 triangle with squares of area 9, 16 and 25](docs/preview.png)
 
+<details>
+<summary>View the worked example</summary>
+
+![The graph of absolute value at zero beside five pairs of slopes, all −1 on the left and 1 on the right](docs/practice.png)
+
+</details>
+
 ## Three things to try
 
 | Lab | Experiment | What to watch |
@@ -26,11 +33,22 @@ The other two labs ask what a matrix does to a unit square and what happens to a
 | Linear algebra | Compare **Reflect** with **Collapse**, then drag either column away from the other. | The image of the unit square has area \|det A\|. Its orientation reverses for a negative determinant. Collinear columns give zero area. |
 | Calculus | On y = x², set x = 1, h = −0.5 and choose **Bring Q to P**. Repeat from the right. | The secant slope 2x + h tends to 2. At h = 0 only the tangent slope is defined. |
 
-Switch the function selector to **y = |x|** and set x = 0. A positive h gives slope 1, while a negative h gives −1. The two limits disagree, so no tangent is drawn at the corner. Then change to **y = x³/3** at the same point. Both sides approach a horizontal tangent with slope 0.
-
 Use touch or a mouse to drag. Use **Tab** to reach a handle, then the arrow keys to move it. Hold **Shift** for larger steps. The sliders and steppers also work when two handles coincide. Zoom in and drag the background to pan, or focus the zoom percentage and use the arrow keys. Press **Escape** to dismiss a dialog or leave the expanded view.
 
 **Reset** restores the current diagram. **Practice** accepts signed decimal answers with a dot or comma. An empty or malformed answer can be edited before grading. Each numeric submission counts once. Close the dialog to explore further, then reopen it to resume. Choose **Try again** after the results to start over.
+
+## Explore a difference quotient from both sides
+
+In Calculus, open **Slopes from both sides** beside the plot (below it on phones). Drag P to choose x. Each row compares the secant slopes for opposite steps of the same size, from |h| = 1 down to 0.01. Select a slope to move Q to x + h and update the h slider. The left column uses negative h.
+
+Try the two **x = 0** examples, both starting at h = −0.1.
+
+- **|x|** gives |h|/h. Every negative h gives −1 and every positive h gives 1. The one-sided limits differ, so there is no derivative at the corner.
+- **x³/3** gives h²/3 on both sides. At h = ±0.01 the slope is still positive (≈ 0.000033). The formula shows why the limit is 0. A finite table alone cannot prove differentiability.
+
+Use **Tab** to enter the table, **←/→** to switch sides and **↑/↓** to change the step size. **Home** and **End** jump to the first and last rows. **Esc** closes the table. Choose **h = 0** to bring Q to P without changing x. No cell is selected and the secant is undefined. **Reset** returns to x² and closes the table.
+
+To revisit your starting point, pin a reference before trying an example. Sharing and PNG export use the selected experiment parameters and omit the table.
 
 ## Compare two states
 
@@ -106,7 +124,7 @@ With Chrome already installed, use `PW_CHANNEL=chrome npm run test:e2e` on macOS
 - [Export tests](tests/png.spec.ts) save real downloads to the ignored test output directory. They check image dimensions, colors, privacy, offline use, mobile layouts and error recovery. Run them alone with `npm run test:e2e -- tests/png.spec.ts`.
 - Browser tests use Chromium, including simulated touch input. Physical devices and other engines need separate checks.
 
-The first release uses integer legs from 1 to 8 and matrix entries from −2 to 2 in steps of 0.5. Calculus covers x², x³/3 and |x| with x and h in [−1.5, 1.5]. Approximations use up to three decimal places, or six for slopes that would otherwise round to zero.
+The first release uses integer legs from 1 to 8 and matrix entries from −2 to 2 in steps of 0.5. Calculus covers x², x³/3 and |x| with x and h in [−1.5, 1.5]. Values usually use up to three decimal places. Slopes below 0.01 in magnitude use up to six, and y-coordinates below 0.001 in magnitude use up to nine to keep small changes visible.
 
 ## License
 

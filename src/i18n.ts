@@ -52,15 +52,19 @@ export function t(key: Key, values: Record<string, string | number> = {}) {
   )
 }
 export function fmt(n: number, digits = 3) {
-  const raw = String(+n.toFixed(digits)).replace('-', '−')
+  // Preserve decimal notation even for Q at (0.01, 0.01³/3).
+  const fixed = n.toFixed(digits)
+  if (+fixed === 0) return '0'
+  const raw = (digits ? fixed.replace(/\.?0+$/, '') : fixed).replace('-', '−')
   return locale === 'es' ? raw.replace('.', ',') : raw
 }
 
+export const rounded = (value: number, digits = 3) => Math.abs(+value.toFixed(digits) - value) > 1e-10
+
 export function formatSlope(value: number | null, markRounding = true) {
   if (value === null) return t('undefined')
-  // At x = 0 on the cubic, a small nonzero h can give a slope below 0.0005.
-  const tiny = value !== 0 && Math.abs(value) < 0.0005
+  // Resolve the last few cubic samples without rounding them to zero or a coarse thousandth.
+  const tiny = value !== 0 && Math.abs(value) < 0.01
   const digits = tiny ? 6 : 3
-  const rounded = Math.abs(Number(value.toFixed(digits)) - value) > 1e-10
-  return (rounded && (tiny || markRounding) ? '≈ ' : '') + fmt(value, digits)
+  return (rounded(value, digits) && (tiny || markRounding) ? '≈ ' : '') + fmt(value, digits)
 }

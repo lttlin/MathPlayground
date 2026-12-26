@@ -1,8 +1,8 @@
 import { diagram } from './diagram.ts'
-import { fmt, formatSlope, locale, t } from './i18n.ts'
-import { curves, derivative, det, triangle, type Lab, type Point } from './math.ts'
+import { fmt, formatSlope, locale, rounded, t } from './i18n.ts'
+import { curves, derivative, det, triangle, type Lab } from './math.ts'
 import type { State } from './panels.ts'
-import { position, type Diagram } from './plot.ts'
+import { point, pointsOverlap, type Diagram } from './plot.ts'
 
 // A 16:9 slide. Coordinates are logical units, independent of device pixel ratio.
 export const resolution = { width: 2560, height: 1440 }
@@ -21,9 +21,7 @@ const rule = (y: number) => `<path d="M${left} ${y}H${right}" stroke="var(--bord
 const note = (value: string) =>
   `<rect x="${left}" y="604" width="${right - left}" height="58" rx="12" fill="var(--wash)"/>` +
   text((left + right) / 2, 640, value, 18, 'accent', 'middle')
-const rounded = (value: number) => Math.abs(+value.toFixed(3) - value) > 1e-10
 const relation = (approx: boolean) => (approx ? '≈' : '=')
-const point = (name: string, p: Point) => `${name} ${relation(p.some(rounded))} ${position(p)}`
 
 function geometryNotes(s: State) {
   const { a, b } = s
@@ -122,8 +120,7 @@ function calculusNotes(s: State) {
 // Keep mathematical points, without any touch targets or editing affordances.
 function points(lab: Lab, data: Diagram) {
   if (lab === 'geometry') return ''
-  const [p, q] = data.handles.map((h) => h.point)
-  const near = Math.hypot(p[0] - q[0], p[1] - q[1]) < 12
+  const near = pointsOverlap(data.handles)
   return data.handles
     .map(
       ({ point: [x, y], color }, i) =>
